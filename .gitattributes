@@ -1,0 +1,12 @@
+# scripts Unix : toujours en LF (le lanceur Mac casse en CRLF)
+*.command text eol=lf
+*.pl text eol=lf
+*.sh text eol=lf
+# binaires
+*.glb binary
+*.ktx2 binary
+*.hdr binary
+*.wasm binary
+*.bin binary
+*.jpg binary
+*.png binary

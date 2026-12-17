@@ -1,0 +1,11 @@
+# dépendances et sorties de build
+node_modules/
+dist/
+livraison/jeu/
+# réglages locaux de l'éditeur (chemins personnels)
+.claude/
+# aperçus de rendu Blender (régénérés par blender/build_all.py)
+blender/preview_*.png
+*.log
+.DS_Store
+Thumbs.db

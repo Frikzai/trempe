@@ -1,0 +1,844 @@
+// ============================================================
+// TREMPE — Le Psautier de braise (manuscrit enluminé)
+// Parchemin sombre, encre d'or, lettrines, rinceaux en marge.
+// NB Stylus : ne jamais nommer une variable « or » (mot réservé) ni « serif ».
+// ============================================================
+
+// pas de préfixes -webkit-/-moz-/-o- générés pour les @keyframes
+vendors = official
+
+$parchemin-fonce = #1a110a
+$parchemin = #2c1e12
+$parchemin-clair = #46311c
+$encre = #ead8b2
+$encre-pale = #b9a27c
+$encre-fanee = #8d7656
+$dore = #d9a441
+$dore-clair = #f6dc8f
+$dore-sombre = #8a5d1c
+$braise = #ff7a2a
+$vermillon = #c8492f
+$lapis = #34539a
+$police-titre = "Cormorant Garamond", Georgia, "Times New Roman", serif
+$police-texte = "Cormorant Garamond", "EB Garamond", Georgia, serif
+
+// ------------------------------------------------------------
+// Voile et livre
+// ------------------------------------------------------------
+.psautier {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: $police-texte;
+  color: $encre;
+  -webkit-font-smoothing: antialiased;
+  animation: psautier-apparition 0.45s ease-out both;
+}
+
+.psautier__voile {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: radial-gradient(ellipse at 50% 45%, rgba(48, 20, 6, 0.55) 0%, rgba(6, 3, 1, 0.9) 62%, rgba(0, 0, 0, 0.96) 100%);
+  backdrop-filter: blur(6px) saturate(0.6);
+  -webkit-backdrop-filter: blur(6px) saturate(0.6);
+}
+
+.psautier__livre {
+  position: relative;
+  width: 94vw;
+  max-width: 1320px;
+  height: 90vh;
+  max-height: 880px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 26px minmax(0, 1fr);
+  filter: drop-shadow(0 34px 60px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 40px rgba(255, 122, 42, 0.08));
+  animation: psautier-livre 0.75s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+
+// ------------------------------------------------------------
+// Pages
+// ------------------------------------------------------------
+.psautier__page {
+  position: relative;
+  overflow: hidden;
+  background-color: $parchemin;
+  background-image: var(--grain, none), radial-gradient(ellipse at 28% 22%, rgba(150, 104, 52, 0.32) 0%, transparent 55%), radial-gradient(ellipse at 74% 78%, rgba(12, 7, 3, 0.55) 0%, transparent 58%), radial-gradient(ellipse at 60% 35%, rgba(90, 58, 28, 0.25) 0%, transparent 40%), linear-gradient(180deg, $parchemin-clair 0%, $parchemin 42%, $parchemin-fonce 100%);
+  box-shadow: inset 0 0 80px rgba(0, 0, 0, 0.78), inset 0 0 14px rgba(0, 0, 0, 0.9), inset 0 0 2px rgba(246, 220, 143, 0.25);
+}
+
+.psautier__page--gauche {
+  border-radius: 8px 2px 2px 8px;
+  transform-origin: right center;
+  animation: psautier-page-gauche 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    width: 16%;
+    background: linear-gradient(to left, rgba(0, 0, 0, 0.6), transparent);
+    pointer-events: none;
+  }
+}
+
+.psautier__page--droite {
+  border-radius: 2px 8px 8px 2px;
+  transform-origin: left center;
+  animation: psautier-page-droite 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+
+  &::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: 0;
+    bottom: 0;
+    width: 16%;
+    background: linear-gradient(to right, rgba(0, 0, 0, 0.6), transparent);
+    pointer-events: none;
+  }
+}
+
+.psautier__reliure {
+  position: relative;
+  background: linear-gradient(90deg, #070402 0%, #24170c 28%, #3b2715 50%, #24170c 72%, #070402 100%);
+  box-shadow: inset 0 0 12px #000;
+
+  &::before {
+    content: "";
+    position: absolute;
+    top: 6%;
+    bottom: 6%;
+    left: 50%;
+    width: 2px;
+    margin-left: -1px;
+    background: repeating-linear-gradient(180deg, rgba(217, 164, 65, 0.7) 0, rgba(217, 164, 65, 0.7) 10px, transparent 10px, transparent 26px);
+  }
+}
+
+.psautier__cadre {
+  position: absolute;
+  top: 18px;
+  right: 18px;
+  bottom: 18px;
+  left: 18px;
+  border: 1px solid rgba(217, 164, 65, 0.5);
+  outline: 1px solid rgba(217, 164, 65, 0.2);
+  outline-offset: 5px;
+  pointer-events: none;
+}
+
+.psautier__coin {
+  position: absolute;
+  width: 54px;
+  height: 54px;
+  pointer-events: none;
+  z-index: 1;
+
+  svg {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+}
+
+.psautier__coin--hg {
+  top: 10px;
+  left: 10px;
+}
+
+.psautier__coin--hd {
+  top: 10px;
+  right: 10px;
+  transform: scaleX(-1);
+}
+
+.psautier__coin--bg {
+  bottom: 10px;
+  left: 10px;
+  transform: scaleY(-1);
+}
+
+.psautier__coin--bd {
+  bottom: 10px;
+  right: 10px;
+  transform: scale(-1, -1);
+}
+
+.psautier__marge {
+  position: absolute;
+  top: 64px;
+  bottom: 64px;
+  width: 36px;
+  background-repeat: repeat-y;
+  background-size: 36px 140px;
+  opacity: 0.8;
+  pointer-events: none;
+  animation: psautier-vigne 6s ease-in-out infinite alternate;
+}
+
+.psautier__page--gauche .psautier__marge {
+  left: 28px;
+}
+
+.psautier__page--droite .psautier__marge {
+  right: 28px;
+  transform: scaleX(-1);
+}
+
+.psautier__contenu {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(217, 164, 65, 0.45) transparent;
+}
+
+.psautier__page--gauche .psautier__contenu {
+  padding: 40px 46px 36px 80px;
+}
+
+.psautier__page--droite .psautier__contenu {
+  padding: 40px 80px 36px 46px;
+}
+
+.psautier__invisible {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+// ------------------------------------------------------------
+// Titre, lettrine, épigraphe
+// ------------------------------------------------------------
+.psautier__entete {
+  display: flow-root;
+}
+
+.psautier__titre {
+  margin: 0;
+  font-family: $police-titre;
+  font-weight: 600;
+  font-size: 2.7rem;
+  line-height: 1.02;
+  letter-spacing: 0.01em;
+}
+
+.psautier__titre-texte,
+.psautier__titre-suite {
+  background: linear-gradient(180deg, #fff1c4 0%, $dore-clair 22%, $dore 55%, $dore-sombre 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 0 10px rgba(255, 122, 42, 0.28));
+}
+
+.psautier__titre-suite {
+  display: block;
+  font-style: italic;
+  font-weight: 500;
+  font-size: 0.72em;
+  padding-left: 0.1em;
+}
+
+.psautier__lettrine {
+  position: relative;
+  float: left;
+  width: 1.95em;
+  height: 1.95em;
+  margin: 0.05em 0.16em 0 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(circle at 35% 30%, #5b78c0 0%, $lapis 45%, #17264d 100%);
+  box-shadow: 0 0 0 2px $dore-sombre, 0 0 18px rgba(255, 122, 42, 0.25), inset 0 0 14px rgba(0, 0, 0, 0.55);
+  border-radius: 2px;
+}
+
+.psautier__lettrine-fond {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.psautier__lettrine-lettre {
+  position: relative;
+  font-family: $police-titre;
+  font-weight: 700;
+  font-size: 1.55em;
+  line-height: 1;
+  background: linear-gradient(180deg, #fff6d6 0%, $dore-clair 35%, $dore 70%, #a8711f 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  filter: drop-shadow(0 2px 0 rgba(0, 0, 0, 0.55)) drop-shadow(0 0 8px rgba(246, 220, 143, 0.45));
+}
+
+.psautier__compte {
+  clear: both;
+  margin: 10px 0 0;
+  padding-top: 4px;
+  font-family: $police-titre;
+  font-variant: small-caps;
+  letter-spacing: 0.12em;
+  font-size: 1.02rem;
+  color: $vermillon;
+  text-shadow: 0 0 10px rgba(200, 73, 47, 0.35);
+}
+
+.psautier__separateur {
+  display: block;
+  width: 100%;
+  max-width: 320px;
+  height: 24px;
+  margin: 12px auto 6px;
+}
+
+.psautier__epigraphe {
+  margin: 4px 0 16px;
+  text-align: center;
+  font-style: italic;
+  font-size: 1.08rem;
+  color: $encre-pale;
+}
+
+// ------------------------------------------------------------
+// Comment tracer
+// ------------------------------------------------------------
+.psautier__tracer {
+  position: relative;
+  padding: 14px 18px 12px;
+  border-left: 2px solid rgba(200, 73, 47, 0.7);
+  background: linear-gradient(90deg, rgba(200, 73, 47, 0.1), transparent 70%);
+}
+
+.psautier__rubrique {
+  margin: 0 0 8px;
+  font-family: $police-titre;
+  font-weight: 700;
+  font-size: 1.25rem;
+  font-variant: small-caps;
+  letter-spacing: 0.1em;
+  color: $vermillon;
+
+  &::first-letter {
+    font-size: 1.5em;
+    color: $dore-clair;
+    text-shadow: 0 0 10px rgba(255, 122, 42, 0.5);
+  }
+}
+
+.psautier__etapes {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+
+  li {
+    display: flex;
+    gap: 12px;
+    align-items: baseline;
+    margin: 0 0 6px;
+    font-size: 1.04rem;
+    line-height: 1.38;
+  }
+}
+
+.psautier__chiffre {
+  flex: 0 0 auto;
+  min-width: 1.6em;
+  font-family: $police-titre;
+  font-weight: 700;
+  color: $dore;
+  text-align: right;
+}
+
+.psautier kbd {
+  display: inline-block;
+  min-width: 1.6em;
+  padding: 0 6px;
+  border: 1px solid $dore;
+  border-bottom-width: 3px;
+  border-radius: 4px;
+  font-family: $police-titre;
+  font-weight: 700;
+  font-size: 0.92em;
+  line-height: 1.35;
+  text-align: center;
+  color: $dore-clair;
+  background: linear-gradient(180deg, #3d2a17, #1c1209);
+  box-shadow: 0 0 10px rgba(255, 122, 42, 0.25);
+}
+
+.psautier__avertissement {
+  margin: 8px 0 0;
+  font-style: italic;
+  font-size: 0.98rem;
+  color: $encre-pale;
+
+  &::before {
+    content: "✠ ";
+    font-style: normal;
+    color: $vermillon;
+  }
+}
+
+// ------------------------------------------------------------
+// Psaumes (une page par signe)
+// ------------------------------------------------------------
+.psautier__titre-courant {
+  margin: 0 0 14px;
+  text-align: center;
+  font-family: $police-titre;
+  font-variant: small-caps;
+  letter-spacing: 0.3em;
+  font-size: 0.95rem;
+  color: $encre-fanee;
+
+  span {
+    padding: 0 14px;
+    border-bottom: 1px solid rgba(217, 164, 65, 0.35);
+  }
+}
+
+.psautier__folios {
+  display: grid;
+  gap: 14px;
+  margin-top: 18px;
+}
+
+.psautier__page--droite .psautier__folios {
+  margin-top: 0;
+}
+
+.psautier__folio {
+  position: relative;
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 16px;
+  align-items: center;
+  padding: 14px 16px 14px 14px;
+  border: 1px solid rgba(217, 164, 65, 0.2);
+  border-radius: 3px;
+  background: linear-gradient(100deg, rgba(255, 210, 150, 0.05), rgba(0, 0, 0, 0.12));
+  overflow: hidden;
+  animation: psautier-folio 0.6s ease-out both;
+  animation-delay: var(--retard, 0s);
+}
+
+.psautier__numero {
+  position: absolute;
+  top: 6px;
+  right: 10px;
+  font-family: $police-titre;
+  font-size: 0.74rem;
+  letter-spacing: 0.18em;
+  color: rgba(200, 73, 47, 0.85);
+}
+
+.psautier__miniature {
+  width: 96px;
+  height: 96px;
+}
+
+.psautier__svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.est-appris .psautier__miniature {
+  border-radius: 50%;
+  box-shadow: 0 0 22px rgba(255, 122, 42, 0.16);
+}
+
+.psautier__texte {
+  min-width: 0;
+}
+
+.psautier__nom {
+  margin: 0;
+  font-family: $police-titre;
+  font-weight: 600;
+  font-size: 1rem;
+  font-variant: small-caps;
+  letter-spacing: 0.12em;
+  color: $dore-clair;
+}
+
+.psautier__sort {
+  margin: 0 0 4px;
+  font-family: $police-titre;
+  font-style: italic;
+  font-weight: 600;
+  font-size: 1.42rem;
+  line-height: 1.1;
+  color: var(--teinte, $braise);
+  text-shadow: 0 0 16px rgba(255, 122, 42, 0.35);
+}
+
+.psautier__desc {
+  margin: 0 0 6px;
+  font-size: 1.02rem;
+  line-height: 1.32;
+  color: $encre;
+}
+
+.psautier__cout {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 0;
+  font-family: $police-titre;
+  font-variant: small-caps;
+  letter-spacing: 0.08em;
+  font-size: 0.95rem;
+  color: $encre-pale;
+
+  strong {
+    font-size: 1.15rem;
+    font-variant: normal;
+    color: $braise;
+    text-shadow: 0 0 10px rgba(255, 122, 42, 0.55);
+  }
+}
+
+.psautier__flamme {
+  width: 13px;
+  height: 17px;
+  filter: drop-shadow(0 0 4px rgba(255, 122, 42, 0.8));
+}
+
+// Page manquante : morceau de vélin déchiré, brûlé aux bords
+.est-manquant {
+  border: none;
+  background: radial-gradient(ellipse at 40% 50%, rgba(122, 90, 52, 0.22), transparent 70%), linear-gradient(100deg, rgba(60, 40, 22, 0.55), rgba(20, 12, 6, 0.5));
+  box-shadow: inset 0 0 26px rgba(0, 0, 0, 0.7);
+  filter: sepia(0.35);
+  opacity: 0.82;
+
+  .psautier__numero {
+    color: rgba(141, 118, 86, 0.7);
+  }
+}
+
+.dechirure-a {
+  clip-path: polygon(0 4%, 3% 0, 22% 3%, 41% 0, 63% 4%, 82% 1%, 97% 5%, 100% 22%, 96% 38%, 100% 55%, 95% 71%, 99% 88%, 94% 100%, 70% 96%, 48% 100%, 27% 95%, 6% 100%, 0 84%);
+}
+
+.dechirure-b {
+  clip-path: polygon(2% 0, 18% 5%, 37% 1%, 58% 5%, 77% 0, 100% 3%, 97% 19%, 100% 36%, 98% 52%, 100% 68%, 96% 85%, 100% 97%, 79% 100%, 60% 95%, 39% 100%, 19% 96%, 0 100%, 3% 80%, 0 58%, 2% 30%);
+}
+
+.psautier__manquant {
+  margin: 0;
+  font-family: $police-titre;
+  font-size: 1.14rem;
+  line-height: 1.35;
+  color: $encre-fanee;
+
+  em {
+    font-style: italic;
+    color: $encre-pale;
+  }
+}
+
+.psautier__tiret {
+  color: $dore-sombre;
+}
+
+// ------------------------------------------------------------
+// Page nouvellement retrouvée
+// ------------------------------------------------------------
+.est-nouveau {
+  border-color: rgba(246, 220, 143, 0.8);
+  background: radial-gradient(ellipse at 20% 50%, rgba(255, 122, 42, 0.16), transparent 65%), linear-gradient(100deg, rgba(255, 210, 150, 0.08), rgba(0, 0, 0, 0.1));
+  animation: psautier-folio 0.6s ease-out both, psautier-pouls 2.4s ease-in-out 0.6s infinite alternate;
+  animation-delay: var(--retard, 0s), 0.8s;
+
+  .psautier__miniature {
+    box-shadow: 0 0 30px rgba(255, 122, 42, 0.45), 0 0 0 1px rgba(246, 220, 143, 0.6);
+  }
+}
+
+.psautier__ruban {
+  position: absolute;
+  top: 0;
+  right: 52px;
+  z-index: 2;
+  padding: 3px 12px 9px;
+  font-family: $police-titre;
+  font-size: 0.78rem;
+  font-variant: small-caps;
+  letter-spacing: 0.14em;
+  color: $dore-clair;
+  background: linear-gradient(180deg, #d4573a, #8a2415);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 76%, 0 100%);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.5);
+  animation: psautier-ruban 0.7s cubic-bezier(0.2, 1.4, 0.4, 1) 0.5s both;
+}
+
+.psautier__volute {
+  display: block;
+  width: 190px;
+  height: 22px;
+  margin: -2px 0 4px;
+
+  path {
+    stroke-dasharray: 1;
+    stroke-dashoffset: 1;
+    animation: psautier-trace 1.6s ease-out 0.7s forwards;
+  }
+}
+
+.psautier__escarbille {
+  position: absolute;
+  bottom: 4px;
+  left: var(--x, 50%);
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #ffd27a;
+  box-shadow: 0 0 6px 2px rgba(255, 122, 42, 0.75);
+  opacity: 0;
+  pointer-events: none;
+  animation: psautier-escarbille var(--t, 3s) linear var(--d, 0s) infinite;
+}
+
+// ------------------------------------------------------------
+// Colophon et fermeture
+// ------------------------------------------------------------
+.psautier__colophon {
+  margin-top: 22px;
+  text-align: center;
+
+  p {
+    margin: 6px 0 0;
+    font-style: italic;
+    font-size: 1.02rem;
+    color: $encre-pale;
+  }
+}
+
+.psautier__fermer {
+  position: absolute;
+  top: -16px;
+  right: -16px;
+  z-index: 5;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: 1px solid $dore;
+  border-radius: 50%;
+  font-family: $police-titre;
+  font-size: 1.25rem;
+  line-height: 1;
+  color: $dore-clair;
+  background: radial-gradient(circle at 35% 30%, #45301b, #120a05);
+  box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.55), 0 0 18px rgba(255, 122, 42, 0.3);
+  cursor: pointer;
+  transition: transform 0.25s ease, box-shadow 0.25s ease, color 0.25s ease;
+
+  &:hover {
+    color: #fff4d8;
+    transform: rotate(90deg) scale(1.06);
+    box-shadow: 0 0 0 3px rgba(0, 0, 0, 0.55), 0 0 26px rgba(255, 122, 42, 0.65);
+  }
+
+  &:focus-visible {
+    outline: 2px solid $braise;
+    outline-offset: 3px;
+  }
+}
+
+.psautier__echap {
+  position: absolute;
+  top: 36px;
+  right: -16px;
+  z-index: 5;
+  width: 48px;
+  text-align: center;
+  font-family: $police-titre;
+  font-variant: small-caps;
+  letter-spacing: 0.1em;
+  font-size: 0.72rem;
+  color: $encre-fanee;
+  pointer-events: none;
+}
+
+// ------------------------------------------------------------
+// Animations
+// ------------------------------------------------------------
+@keyframes psautier-apparition {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes psautier-livre {
+  from {
+    opacity: 0;
+    transform: translateY(26px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes psautier-page-gauche {
+  from {
+    transform: perspective(1600px) rotateY(16deg);
+  }
+  to {
+    transform: perspective(1600px) rotateY(0deg);
+  }
+}
+
+@keyframes psautier-page-droite {
+  from {
+    transform: perspective(1600px) rotateY(-16deg);
+  }
+  to {
+    transform: perspective(1600px) rotateY(0deg);
+  }
+}
+
+@keyframes psautier-folio {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes psautier-pouls {
+  from {
+    box-shadow: 0 0 0 1px rgba(246, 220, 143, 0.35), 0 0 16px rgba(255, 122, 42, 0.22), inset 0 0 18px rgba(255, 122, 42, 0.08);
+  }
+  to {
+    box-shadow: 0 0 0 1px rgba(246, 220, 143, 0.85), 0 0 34px rgba(255, 122, 42, 0.5), inset 0 0 30px rgba(255, 122, 42, 0.2);
+  }
+}
+
+@keyframes psautier-ruban {
+  from {
+    transform: translateY(-110%);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes psautier-trace {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@keyframes psautier-escarbille {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(1);
+  }
+  12% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(var(--dx, 0), -120px) scale(0.3);
+  }
+}
+
+@keyframes psautier-vigne {
+  from {
+    opacity: 0.65;
+  }
+  to {
+    opacity: 0.9;
+  }
+}
+
+// ------------------------------------------------------------
+// Petits écrans : les pages s'empilent
+// ------------------------------------------------------------
+@media (max-width: 900px) {
+  .psautier__livre {
+    grid-template-columns: minmax(0, 1fr);
+    height: 94vh;
+    max-height: none;
+    overflow-y: auto;
+  }
+
+  .psautier__reliure {
+    display: none;
+  }
+
+  .psautier__page {
+    overflow: visible;
+  }
+
+  .psautier__contenu {
+    height: auto;
+    overflow: visible;
+  }
+
+  .psautier__page--gauche .psautier__contenu,
+  .psautier__page--droite .psautier__contenu {
+    padding: 34px 26px 30px 62px;
+  }
+
+  .psautier__page--droite .psautier__marge {
+    right: auto;
+    left: 22px;
+    transform: none;
+  }
+
+  .psautier__fermer {
+    position: fixed;
+    top: 10px;
+    right: 10px;
+  }
+
+  .psautier__echap {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .psautier,
+  .psautier * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .psautier__volute path {
+    stroke-dashoffset: 0;
+  }
+}

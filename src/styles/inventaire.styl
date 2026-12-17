@@ -1,0 +1,821 @@
+// Inventaire : cuir sombre, fer, filets d'or, braises. Toutes les classes sont préfixées « inv- ».
+
+$braise = #ff7a2a
+$or = #c9a35a
+$or-filet = rgba(201, 163, 90, 0.42)
+$or-pale = rgba(201, 163, 90, 0.16)
+$fer = #2a2522
+$texte = #d8d0c4
+$texte-terne = #8f877c
+$serif = "Cormorant Garamond", Georgia, serif
+$sans = system-ui, -apple-system, "Segoe UI", Roboto, sans-serif
+$bleu-mod = #8888ff
+$unique = #af6025
+
+@keyframes inv-apparition {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes inv-montee {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes inv-fente {
+  0%, 100% { opacity: 0.75; }
+  50% { opacity: 1; }
+}
+@keyframes inv-braise-monte {
+  0% { transform: translateY(0); opacity: 0; }
+  15% { opacity: 0.9; }
+  100% { transform: translateY(-60px); opacity: 0; }
+}
+@keyframes inv-miroitement {
+  0% { background-position: 130% 0; }
+  100% { background-position: -130% 0; }
+}
+@keyframes inv-pouls-unique {
+  0%, 100% { box-shadow: inset 0 0 14px -6px $unique, 0 0 10px -5px $braise; }
+  50% { box-shadow: inset 0 0 18px -4px $braise, 0 0 16px -4px $braise; }
+}
+@keyframes inv-forge {
+  0% { filter: brightness(2.4) saturate(1.4); transform: scale(1.06); }
+  100% { filter: none; transform: none; }
+}
+
+.inv-voile {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex; // centrage par margin: auto sur le cadre (pas de coupe en haut si ça déborde)
+  padding: 16px;
+  box-sizing: border-box;
+  background: radial-gradient(ellipse at 50% 40%, rgba(30, 18, 10, 0.72), rgba(3, 3, 4, 0.93) 70%);
+  font-family: $sans;
+  font-size: 13px;
+  color: $texte;
+  user-select: none;
+  animation: inv-apparition 0.22s ease-out;
+  overflow: auto;
+
+  // Le flou est porté par un pseudo-élément : un backdrop-filter sur le calque lui-même
+  // deviendrait le bloc conteneur des infobulles en position fixe.
+  &::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    backdrop-filter: blur(3px) saturate(0.7);
+    pointer-events: none;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+}
+
+// Remise à zéro des boutons, sans spécificité (les classes inv- l'emportent toujours).
+:where(.inv-voile) button {
+  appearance: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.inv-cadre {
+  position: relative;
+  margin: auto;
+  width: max-content;
+  max-width: 100%;
+  padding: 18px 26px 16px;
+  border: 1px solid #3b332b;
+  border-radius: 3px;
+  background:
+    radial-gradient(ellipse at 22% 12%, rgba(120, 70, 35, 0.16), transparent 55%),
+    radial-gradient(ellipse at 85% 90%, rgba(255, 122, 42, 0.07), transparent 50%),
+    repeating-linear-gradient(37deg, rgba(255, 255, 255, 0.012) 0 2px, transparent 2px 5px),
+    repeating-linear-gradient(-53deg, rgba(0, 0, 0, 0.12) 0 1px, transparent 1px 4px),
+    linear-gradient(180deg, #1a1411 0%, #110d0b 55%, #0b0908 100%);
+  box-shadow:
+    0 0 0 1px #0a0807,
+    0 0 0 4px #1d1814,
+    0 0 0 5px $or-filet,
+    inset 0 0 0 1px rgba(201, 163, 90, 0.12),
+    inset 0 0 60px rgba(0, 0, 0, 0.7),
+    0 30px 80px rgba(0, 0, 0, 0.8);
+  animation: inv-montee 0.32s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.inv-rivet {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #8a7a62, #3a3128 55%, #14110e);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.8);
+
+  &.hg { left: 7px; top: 7px; }
+  &.hd { right: 7px; top: 7px; }
+  &.bg { left: 7px; bottom: 7px; }
+  &.bd { right: 7px; bottom: 7px; }
+}
+
+.inv-entete {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid $or-pale;
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    bottom: -4px;
+    width: 7px;
+    height: 7px;
+    margin-left: -3.5px;
+    transform: rotate(45deg);
+    background: #120e0c;
+    border: 1px solid $or-filet;
+  }
+}
+
+.inv-titre {
+  margin: 0;
+  font-family: $serif;
+  font-weight: 600;
+  font-size: 30px;
+  line-height: 1;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: $or;
+  text-shadow: 0 0 18px rgba(255, 122, 42, 0.35), 0 1px 0 #000;
+}
+
+.inv-fermer {
+  position: absolute;
+  right: -6px;
+  top: -4px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid $or-pale;
+  border-radius: 50%;
+  background: radial-gradient(circle, #1d1714, #0d0a09);
+  transition: border-color 0.15s, box-shadow 0.15s;
+
+  svg {
+    width: 14px;
+    height: 14px;
+    stroke: $texte-terne;
+    stroke-width: 2.2;
+    stroke-linecap: round;
+    fill: none;
+  }
+
+  &:hover {
+    border-color: $braise;
+    box-shadow: 0 0 12px -2px $braise;
+
+    svg { stroke: #ffd0a8; }
+  }
+}
+
+.inv-corps {
+  display: flex;
+  gap: 28px;
+  align-items: flex-start;
+}
+
+.inv-rubrique {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0 0 10px;
+  font-family: $serif;
+  font-weight: 600;
+  font-size: 17px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #b89a62;
+
+  &::before, &::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, $or-filet);
+  }
+
+  &::after {
+    background: linear-gradient(90deg, $or-filet, transparent);
+  }
+
+  .inv-compte {
+    order: 3;
+    font-family: $sans;
+    font-style: normal;
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    color: $texte-terne;
+
+    &.plein { color: #e0705a; }
+  }
+}
+
+/* ---------- poupée ---------- */
+
+.inv-poupee-scene {
+  position: relative;
+  width: 340px;
+  height: 350px;
+}
+
+.inv-silhouette {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+
+  .inv-sil-fente {
+    animation: inv-fente 2.6s ease-in-out infinite;
+  }
+
+  .inv-sil-halo {
+    opacity: 0.8;
+    animation: inv-fente 2.6s ease-in-out infinite;
+  }
+
+  .inv-sil-braises circle {
+    opacity: 0;
+    transform-box: fill-box;
+    animation: inv-braise-monte 5s linear infinite;
+
+    &.b2 { animation-delay: 0.9s; animation-duration: 6s; }
+    &.b3 { animation-delay: 2.1s; }
+    &.b4 { animation-delay: 3s; animation-duration: 4.4s; }
+    &.b5 { animation-delay: 1.6s; animation-duration: 5.6s; }
+    &.b6 { animation-delay: 3.8s; }
+  }
+}
+
+.inv-poupee-cases {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- cases ---------- */
+
+.inv-case {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 2px;
+  background:
+    radial-gradient(circle at 50% 40%, rgba(255, 255, 255, 0.035), transparent 70%),
+    rgba(9, 7, 6, 0.62);
+  box-shadow: inset 0 0 0 1px $or-pale, inset 0 0 14px rgba(0, 0, 0, 0.85);
+  transition: box-shadow 0.15s, transform 0.12s, background-color 0.15s;
+  overflow: hidden;
+
+  &:focus-visible {
+    outline: 1px solid $or;
+    outline-offset: 2px;
+  }
+
+  &.vide {
+    cursor: default;
+  }
+
+  &.a-objet {
+    background:
+      radial-gradient(circle at 50% 45%, rgba(255, 255, 255, 0.05), transparent 70%),
+      rgba(14, 11, 9, 0.78);
+
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: 1px solid var(--rarete);
+      border-radius: inherit;
+      opacity: 0.6;
+      box-shadow: inset 0 0 12px -5px var(--rarete);
+      pointer-events: none;
+    }
+
+    &:hover {
+      box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 0 18px rgba(0, 0, 0, 0.6), 0 0 14px -4px var(--rarete);
+
+      &::before { opacity: 1; }
+
+      .inv-glyphe { transform: scale(1.07); }
+    }
+
+    &.r-normal::before { opacity: 0.35; }
+
+    &.r-magique, &.r-rare {
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.4), inset 0 0 14px rgba(0, 0, 0, 0.8), 0 0 8px -5px var(--rarete);
+    }
+
+    &.r-unique {
+      animation: inv-pouls-unique 3.4s ease-in-out infinite;
+
+      &::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(112deg, transparent 32%, rgba(255, 122, 42, 0.16) 44%, rgba(255, 196, 120, 0.3) 50%, rgba(255, 122, 42, 0.16) 56%, transparent 68%);
+        background-size: 260% 100%;
+        mix-blend-mode: screen;
+        animation: inv-miroitement 3.6s linear infinite;
+        pointer-events: none;
+      }
+    }
+
+    &.inv-forge .inv-glyphe {
+      animation: inv-forge 0.7s ease-out;
+    }
+  }
+}
+
+.inv-equip {
+  position: absolute;
+
+  .inv-etiquette {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 3px;
+    font-family: $serif;
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-align: center;
+    color: rgba(184, 154, 98, 0.5);
+    pointer-events: none;
+  }
+
+  &.vide .inv-glyphe {
+    margin-top: -8px;
+  }
+
+  &.e-anneau1, &.e-anneau2, &.e-amulette {
+    .inv-etiquette { display: none; }
+
+    &.vide .inv-glyphe { margin-top: 0; }
+  }
+}
+
+.inv-glyphe {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 70%;
+  max-width: 44px;
+  aspect-ratio: 1;
+  color: var(--metal, #b9b2a8);
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 5px rgba(0, 0, 0, 0.6));
+  transition: transform 0.15s;
+  pointer-events: none;
+
+  svg {
+    width: 100%;
+    height: 100%;
+    fill: currentColor;
+    overflow: visible;
+  }
+
+  .inv-ic-fil {
+    fill: none;
+    stroke: rgba(0, 0, 0, 0.45);
+    stroke-width: 0.9;
+  }
+
+  .inv-ic-fente {
+    fill: var(--lueur, $braise);
+    filter: drop-shadow(0 0 2px var(--lueur, $braise));
+  }
+
+  .inv-ic-gemme {
+    fill: var(--rarete, $or);
+    stroke: rgba(0, 0, 0, 0.5);
+    stroke-width: 0.6;
+  }
+
+  &.inv-glyphe-vide {
+    color: rgba(201, 163, 90, 0.16);
+    filter: none;
+
+    .inv-ic-fente, .inv-ic-gemme {
+      fill: rgba(201, 163, 90, 0.2);
+      filter: none;
+    }
+  }
+}
+
+// Armes : icône haute (24 × 64) ; dans la besace elle tient sur la hauteur de la case.
+.inv-glyphe.inv-glyphe-arme {
+  width: auto;
+  max-width: none;
+  height: 90%;
+  aspect-ratio: 0.375;
+
+  .inv-ic-tranchant {
+    stroke: rgba(255, 122, 42, 0.6);
+    stroke-width: 0.8;
+  }
+}
+
+.inv-equip.e-arme {
+  .inv-glyphe.inv-glyphe-arme { height: 82%; }
+
+  &.vide .inv-glyphe.inv-glyphe-arme { height: 70%; }
+}
+
+.inv-case.r-unique .inv-glyphe {
+  filter: drop-shadow(0 1px 0 rgba(0, 0, 0, 0.9)) drop-shadow(0 0 6px var(--lueur, $braise));
+}
+
+/* ---------- besace ---------- */
+
+.inv-grille {
+  display: grid;
+  grid-template-columns: repeat(8, 52px);
+  grid-auto-rows: 52px;
+  gap: 5px;
+  padding: 8px;
+  border: 1px solid $or-pale;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.35), rgba(0, 0, 0, 0.15)),
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.015) 0 1px, transparent 1px 3px);
+  box-shadow: inset 0 0 24px rgba(0, 0, 0, 0.8);
+}
+
+.inv-aide {
+  margin: 10px 0 0;
+  font-size: 11px;
+  letter-spacing: 0.02em;
+  text-align: center;
+  color: $texte-terne;
+}
+
+/* ---------- monnaies ---------- */
+
+.inv-pied {
+  position: relative;
+  margin-top: 14px;
+  padding-top: 12px;
+  border-top: 1px solid $or-pale;
+}
+
+.inv-monnaies {
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.inv-monnaie {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 150px;
+  padding: 6px 12px 6px 8px;
+  border: 1px solid rgba(201, 163, 90, 0.2);
+  border-radius: 2px;
+  background: linear-gradient(180deg, rgba(40, 32, 26, 0.7), rgba(14, 11, 9, 0.85));
+  transition: border-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+
+  .inv-monnaie-icone {
+    display: block;
+    width: 26px;
+    height: 26px;
+    filter: drop-shadow(0 0 4px rgba(0, 0, 0, 0.8));
+
+    svg { width: 100%; height: 100%; display: block; }
+  }
+
+  .inv-monnaie-nom {
+    flex: 1;
+    font-family: $serif;
+    font-size: 15px;
+    font-weight: 600;
+    text-align: left;
+    color: #cdbb98;
+  }
+
+  .inv-monnaie-n {
+    min-width: 24px;
+    font-variant-numeric: tabular-nums;
+    font-weight: 600;
+    text-align: right;
+    color: var(--monnaie);
+  }
+
+  &:hover {
+    border-color: var(--monnaie);
+    box-shadow: 0 0 12px -4px var(--monnaie);
+  }
+
+  &.epuisee {
+    opacity: 0.45;
+
+    .inv-monnaie-icone { filter: grayscale(0.8); }
+  }
+
+  &.forge {
+    cursor: help;
+  }
+
+  &.en-main {
+    border-color: var(--monnaie);
+    box-shadow: 0 0 0 1px var(--monnaie), 0 0 18px -2px var(--monnaie);
+  }
+}
+
+.inv-message {
+  min-height: 18px;
+  margin-top: 8px;
+  font-size: 12px;
+  text-align: center;
+  color: $texte-terne;
+  opacity: 0;
+  transition: opacity 0.25s;
+
+  &.visible { opacity: 1; }
+  &.ok { color: #e8c58a; }
+  &.erreur { color: #e06a5a; }
+  &.alerte { color: #ff8a5a; }
+  &.info { color: #a9b6c8; }
+}
+
+/* ---------- monnaie en main ---------- */
+
+.inv-voile.inv-en-main {
+  cursor: crosshair;
+
+  .inv-case.a-objet {
+    cursor: crosshair;
+
+    &:hover {
+      box-shadow: inset 0 0 0 1px var(--monnaie), 0 0 16px -3px var(--monnaie);
+    }
+  }
+
+  .inv-case.vide {
+    cursor: not-allowed;
+  }
+}
+
+.inv-indice {
+  position: absolute;
+  left: 50%;
+  top: -8px;
+  z-index: 2;
+  transform: translate(-50%, -100%);
+  padding: 7px 16px;
+  white-space: nowrap;
+  border: 1px solid var(--monnaie, $braise);
+  border-radius: 2px;
+  background: rgba(12, 9, 8, 0.95);
+  box-shadow: 0 0 20px -6px var(--monnaie, $braise);
+  font-size: 12px;
+  color: $texte;
+
+  b {
+    font-family: $serif;
+    font-size: 15px;
+    color: var(--monnaie, $braise);
+  }
+
+  span {
+    margin-left: 8px;
+    color: $texte-terne;
+  }
+
+  &[hidden] { display: none; }
+}
+
+.inv-curseur {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1020;
+  width: 30px;
+  height: 30px;
+  pointer-events: none;
+  filter: drop-shadow(0 0 6px var(--monnaie, $braise));
+
+  svg { width: 100%; height: 100%; display: block; }
+
+  &[hidden] { display: none; }
+}
+
+/* ---------- infobulle ---------- */
+
+.inv-bulle {
+  position: relative;
+  min-width: 250px;
+  max-width: 360px;
+  border: 1px solid var(--rarete);
+  background: rgba(7, 6, 6, 0.97);
+  box-shadow: 0 0 0 1px #000, 0 10px 30px rgba(0, 0, 0, 0.75), 0 0 22px -10px var(--rarete);
+  font-family: $sans;
+  font-size: 13px;
+  line-height: 1.38;
+  text-align: center;
+  color: $texte;
+  pointer-events: none;
+
+  b {
+    font-weight: 600;
+    color: #f2ece2;
+  }
+}
+
+.inv-bulle-flottante {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1010;
+}
+
+.inv-bulle-tete {
+  position: relative;
+  padding: 7px 18px 6px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(255, 255, 255, 0) 70%),
+    linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.04), transparent);
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--rarete);
+    opacity: 0.09;
+    pointer-events: none;
+  }
+
+  &.deux {
+    padding: 8px 18px 7px;
+  }
+}
+
+.inv-bulle-nom {
+  position: relative;
+  font-family: $serif;
+  font-size: 21px;
+  font-weight: 600;
+  line-height: 1.1;
+  color: var(--rarete);
+  text-shadow: 0 0 14px rgba(0, 0, 0, 0.9);
+}
+
+.inv-bulle-base {
+  position: relative;
+  font-family: $serif;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--rarete);
+}
+
+.inv-bulle-corps {
+  padding: 7px 14px 9px;
+}
+
+.inv-bulle-type {
+  margin-bottom: 3px;
+  font-size: 11px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: $texte-terne;
+}
+
+.inv-bulle-props {
+  color: $texte-terne;
+}
+
+.inv-sep {
+  position: relative;
+  height: 1px;
+  margin: 7px 8px;
+  background: linear-gradient(90deg, transparent, rgba(201, 163, 90, 0.45), transparent);
+
+  &::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    top: -2px;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    transform: rotate(45deg);
+    background: #0a0807;
+    border: 1px solid rgba(201, 163, 90, 0.5);
+  }
+}
+
+.inv-bulle-mods {
+  color: $bleu-mod;
+
+  .inv-mod.negatif { color: #b0a0ff; }
+
+  &.implicites {
+    color: #a6a6ff;
+  }
+}
+
+.inv-bulle-regles {
+  color: $unique;
+  text-shadow: 0 0 10px rgba(255, 122, 42, 0.18);
+
+  div + div { margin-top: 4px; }
+}
+
+.inv-bulle-saveur {
+  font-family: $serif;
+  font-size: 15px;
+  font-style: italic;
+  line-height: 1.3;
+  color: $unique;
+}
+
+.inv-bulle-ilvl, .inv-bulle-aide {
+  font-size: 12px;
+  color: $texte-terne;
+}
+
+.inv-bulle-monnaie-desc {
+  color: #cfc6b8;
+}
+
+.inv-compare {
+  margin: 9px -6px 0;
+  padding: 7px 8px 6px;
+  border-top: 1px solid rgba(201, 163, 90, 0.25);
+  background: rgba(255, 255, 255, 0.025);
+  font-size: 12px;
+}
+
+.inv-compare-titre {
+  font-size: 10px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: $texte-terne;
+}
+
+.inv-compare-porte {
+  margin-bottom: 4px;
+  font-family: $serif;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.inv-delta {
+  &.plus { color: #7fd87f; }
+  &.moins { color: #e06a5a; }
+  &.neutre { color: $texte-terne; }
+}
+
+/* ---------- petits écrans ---------- */
+
+@media (max-width: 940px) {
+  .inv-corps {
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .inv-cadre {
+    padding: 16px 14px 14px;
+  }
+}
+
+@media (max-width: 560px) {
+  .inv-grille {
+    grid-template-columns: repeat(8, 38px);
+    grid-auto-rows: 38px;
+    gap: 3px;
+    padding: 5px;
+  }
+
+  .inv-monnaie {
+    min-width: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .inv-voile, .inv-cadre, .inv-case, .inv-case::after, .inv-silhouette * {
+    animation: none !important;
+  }
+}

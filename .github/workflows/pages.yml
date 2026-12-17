@@ -1,0 +1,49 @@
+# Construit le jeu avec Vite et le publie sur GitHub Pages à chaque push sur main.
+name: Publier sur GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  construire:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vite build
+      - name: Alléger le site (comme la version livrée)
+        run: |
+          rm -f dist/assets/models/*.glb dist/assets/hdri/*_2k.hdr
+          rm -rf dist/assets/props/kite_shield dist/assets/props/wooden_crate_02
+          find dist/assets/tex -name '*.jpg' -delete
+          touch dist/.nojekyll
+          du -sh dist
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deployer:
+    needs: construire
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploiement.outputs.page_url }}
+    steps:
+      - id: deploiement
+        uses: actions/deploy-pages@v4

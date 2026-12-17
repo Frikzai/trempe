@@ -1,0 +1,162 @@
+{
+  "textures": {
+    "sol": {
+      "id": "floor_tiles_02",
+      "diff": "assets/tex/floor_tiles_02/floor_tiles_02_diff_2k.jpg",
+      "nor": "assets/tex/floor_tiles_02/floor_tiles_02_nor_gl_2k.jpg",
+      "rough": null,
+      "ao": null,
+      "arm": "assets/tex/floor_tiles_02/floor_tiles_02_arm_2k.jpg",
+      "taille_m": [
+        4,
+        4
+      ],
+      "diffKtx2": "assets/tex/floor_tiles_02/floor_tiles_02_diff_2k.ktx2",
+      "norKtx2": "assets/tex/floor_tiles_02/floor_tiles_02_nor_gl_2k.ktx2",
+      "armKtx2": "assets/tex/floor_tiles_02/floor_tiles_02_arm_2k.ktx2"
+    },
+    "mur": {
+      "id": "stone_brick_wall_001",
+      "diff": "assets/tex/stone_brick_wall_001/stone_brick_wall_001_diff_2k.jpg",
+      "nor": "assets/tex/stone_brick_wall_001/stone_brick_wall_001_nor_gl_2k.jpg",
+      "rough": null,
+      "ao": null,
+      "arm": "assets/tex/stone_brick_wall_001/stone_brick_wall_001_arm_2k.jpg",
+      "taille_m": [
+        2.5,
+        2.5
+      ],
+      "diffKtx2": "assets/tex/stone_brick_wall_001/stone_brick_wall_001_diff_2k.ktx2",
+      "norKtx2": "assets/tex/stone_brick_wall_001/stone_brick_wall_001_nor_gl_2k.ktx2",
+      "armKtx2": "assets/tex/stone_brick_wall_001/stone_brick_wall_001_arm_2k.ktx2"
+    },
+    "pierre_brute": {
+      "id": "dark_rock_02",
+      "diff": "assets/tex/dark_rock_02/dark_rock_02_diff_1k.jpg",
+      "nor": "assets/tex/dark_rock_02/dark_rock_02_nor_gl_1k.jpg",
+      "rough": null,
+      "ao": null,
+      "arm": "assets/tex/dark_rock_02/dark_rock_02_arm_1k.jpg",
+      "taille_m": [
+        2,
+        2
+      ],
+      "diffKtx2": "assets/tex/dark_rock_02/dark_rock_02_diff_1k.ktx2",
+      "norKtx2": "assets/tex/dark_rock_02/dark_rock_02_nor_gl_1k.ktx2",
+      "armKtx2": "assets/tex/dark_rock_02/dark_rock_02_arm_1k.ktx2"
+    },
+    "metal_armure": {
+      "id": "metal_plate_02",
+      "diff": "assets/tex/metal_plate_02/metal_plate_02_diff_2k.jpg",
+      "nor": "assets/tex/metal_plate_02/metal_plate_02_nor_gl_2k.jpg",
+      "rough": null,
+      "ao": null,
+      "arm": "assets/tex/metal_plate_02/metal_plate_02_arm_2k.jpg",
+      "taille_m": [
+        2,
+        2
+      ],
+      "diffKtx2": "assets/tex/metal_plate_02/metal_plate_02_diff_2k.ktx2",
+      "norKtx2": "assets/tex/metal_plate_02/metal_plate_02_nor_gl_2k.ktx2",
+      "armKtx2": "assets/tex/metal_plate_02/metal_plate_02_arm_2k.ktx2"
+    },
+    "metal_rouille": {
+      "id": "rusty_metal_04",
+      "diff": "assets/tex/rusty_metal_04/rusty_metal_04_diff_1k.jpg",
+      "nor": "assets/tex/rusty_metal_04/rusty_metal_04_nor_gl_1k.jpg",
+      "rough": null,
+      "ao": null,
+      "arm": "assets/tex/rusty_metal_04/rusty_metal_04_arm_1k.jpg",
+      "taille_m": [
+        2,
+        2
+      ],
+      "diffKtx2": "assets/tex/rusty_metal_04/rusty_metal_04_diff_1k.ktx2",
+      "norKtx2": "assets/tex/rusty_metal_04/rusty_metal_04_nor_gl_1k.ktx2",
+      "armKtx2": "assets/tex/rusty_metal_04/rusty_metal_04_arm_1k.ktx2"
+    },
+    "cuir": {
+      "id": "brown_leather",
+      "diff": "assets/tex/brown_leather/brown_leather_albedo_1k.jpg",
+      "nor": "assets/tex/brown_leather/brown_leather_nor_gl_1k.jpg",
+      "rough": null,
+      "ao": null,
+      "arm": "assets/tex/brown_leather/brown_leather_arm_1k.jpg",
+      "taille_m": [
+        0.4,
+        0.4
+      ],
+      "diffKtx2": "assets/tex/brown_leather/brown_leather_albedo_1k.ktx2",
+      "norKtx2": "assets/tex/brown_leather/brown_leather_nor_gl_1k.ktx2",
+      "armKtx2": "assets/tex/brown_leather/brown_leather_arm_1k.ktx2"
+    },
+    "bois": {
+      "id": "dark_wooden_planks",
+      "diff": "assets/tex/dark_wooden_planks/dark_wooden_planks_diff_1k.jpg",
+      "nor": "assets/tex/dark_wooden_planks/dark_wooden_planks_nor_gl_1k.jpg",
+      "rough": null,
+      "ao": null,
+      "arm": "assets/tex/dark_wooden_planks/dark_wooden_planks_arm_1k.jpg",
+      "taille_m": [
+        2,
+        2
+      ],
+      "diffKtx2": "assets/tex/dark_wooden_planks/dark_wooden_planks_diff_1k.ktx2",
+      "norKtx2": "assets/tex/dark_wooden_planks/dark_wooden_planks_nor_gl_1k.ktx2",
+      "armKtx2": "assets/tex/dark_wooden_planks/dark_wooden_planks_arm_1k.ktx2"
+    },
+    "pierre_mousse": {
+      "id": "mossy_stone_wall",
+      "diff": "assets/tex/mossy_stone_wall/mossy_stone_wall_diff_1k.jpg",
+      "nor": "assets/tex/mossy_stone_wall/mossy_stone_wall_nor_gl_1k.jpg",
+      "rough": null,
+      "ao": null,
+      "arm": "assets/tex/mossy_stone_wall/mossy_stone_wall_arm_1k.jpg",
+      "taille_m": [
+        2,
+        2
+      ],
+      "diffKtx2": "assets/tex/mossy_stone_wall/mossy_stone_wall_diff_1k.ktx2",
+      "norKtx2": "assets/tex/mossy_stone_wall/mossy_stone_wall_nor_gl_1k.ktx2",
+      "armKtx2": "assets/tex/mossy_stone_wall/mossy_stone_wall_arm_1k.ktx2"
+    }
+  },
+  "hdri": {
+    "interieur": {
+      "id": "small_cathedral",
+      "1k": "assets/hdri/small_cathedral_1k.hdr",
+      "2k": "assets/hdri/small_cathedral_2k.hdr"
+    },
+    "nuit": {
+      "id": "kloppenheim_07_puresky",
+      "1k": "assets/hdri/kloppenheim_07_puresky_1k.hdr",
+      "2k": "assets/hdri/kloppenheim_07_puresky_2k.hdr"
+    }
+  },
+  "props": {
+    "statue_gothique": {
+      "id": "gothic_statue",
+      "gltf": "assets/props/gothic_statue/gothic_statue_1k.gltf",
+      "hauteur_m": 1.74,
+      "description": "Statue gothique en pierre moussue et érodée : figure voilée et couronnée en robe, avec lourdes chaînes, livre et épée ; socle détaillé. Un seul mesh, origine au pied."
+    },
+    "lanterne": {
+      "id": "wooden_lantern_01",
+      "gltf": "assets/props/wooden_lantern_01/wooden_lantern_01_1k.gltf",
+      "hauteur_m": 0.53,
+      "description": "Lanterne en bois usée à vitres, toit et anse en métal, avec bougie (style ancien colonial/maritime). Posable au sol ou suspendue ; verre = matériau séparé."
+    },
+    "lustre": {
+      "id": "lantern_chandelier_01",
+      "gltf": "assets/props/lantern_chandelier_01/lantern_chandelier_01_1k.gltf",
+      "hauteur_m": 0.88,
+      "description": "Lustre-lanterne victorien en laiton patiné à panneaux vitrés. L'ampoule centrale est une primitive à part (matériau 'lantern_chandelier_01_lamp', émissif chaud) : la masquer ou la remplacer par une flamme + PointLight. Origine en haut (point d'accroche) ; verre en KHR_materials_transmission."
+    },
+    "rochers": {
+      "id": "rock_moss_set_01",
+      "gltf": "assets/props/rock_moss_set_01/rock_moss_set_01_1k.gltf",
+      "hauteur_m": 1.77,
+      "description": "Lot de 6 rochers érodés (légère mousse verte, terre), 6 meshes séparés étalés sur ~8 x 7 m, pour gravats/éboulis. Hauteur = plus gros bloc. Textures diff/nor/rough (pas d'ARM)."
+    }
+  }
+}

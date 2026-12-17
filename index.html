@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TREMPE</title>
+<meta name="description" content="TREMPE — hack and slash photoréaliste. Une lame encore brûlante contre des armures vides, sous la pluie d'une cathédrale qui coule.">
+</head>
+<body>
+<canvas id="scene"></canvas>
+
+<div id="voile"></div>
+<div id="eclair-ecran"></div>
+
+<!-- chargement -->
+<section id="chargement" class="ecran visible">
+  <div class="centre">
+    <h1 class="logo">TREMPE</h1>
+    <div class="barre"><i id="chg-barre"></i></div>
+    <p class="chg-info" id="chg-info">On rallume la forge…</p>
+  </div>
+</section>
+
+<!-- titre -->
+<section id="titre" class="ecran">
+  <div class="titre-bloc">
+    <p class="sur-titre">Sainte-Ondine s'enfonce dans la mer</p>
+    <h1 class="logo grand">TREMPE</h1>
+    <p class="devise">Ta lumière, c'est ta rage.</p>
+    <nav class="menu" id="menu-titre"></nav>
+  </div>
+  <div class="titre-bas">
+    <div id="titre-stats"></div>
+    <p class="pied">Clavier + souris ou manette · plein écran conseillé (F11)</p>
+  </div>
+</section>
+
+<!-- HUD -->
+<div id="hud">
+  <div id="hud-gauche">
+    <div id="pv"><div class="pv-fond"><i id="pv-perte"></i><i id="pv-barre"></i></div><span id="pv-txt">100</span></div>
+    <div id="chaleur">
+      <div class="ch-lame"><i id="ch-barre"></i><b class="ch-cran" style="left:25%"></b><b class="ch-cran" style="left:60%"></b><b class="ch-cran" style="left:90%"></b></div>
+      <span id="ch-palier">FROIDE</span>
+    </div>
+    <div id="trempee"><i></i><span>ACIER TREMPÉ</span></div>
+  </div>
+  <div id="boss"><span id="boss-nom"></span><div class="boss-fond"><i id="boss-perte"></i><i id="boss-barre"></i></div></div>
+  <div id="hud-haut">
+    <div id="profondeur"><span id="prof-strate">I · LA NEF</span><b id="prof-brasse">Brasse 1</b></div>
+    <div id="vague"></div>
+  </div>
+  <div id="hud-droite">
+    <div id="combo"><b id="combo-n">0</b><span id="combo-rang"></span><i id="combo-jauge"></i></div>
+    <div id="scories"><span id="scories-n">0</span> scories</div>
+  </div>
+  <div id="gravures-hud"></div>
+  <div id="cible"><i></i></div>
+  <div id="annonce"></div>
+  <div id="sous-annonce"></div>
+  <div id="aide-touches"></div>
+  <div id="barre-competences"></div>
+  <div id="xp"><span id="niveau">1</span><div class="xp-fond"><i id="xp-barre"></i></div></div>
+  <div id="ramasse"></div>
+</div>
+<div id="panneaux"></div>
+
+<!-- choix de gravure / récompense -->
+<section id="choix" class="ecran">
+  <div class="choix-bloc">
+    <p class="sur-titre" id="choix-sur">Gravure</p>
+    <h2 id="choix-titre">Grave ta lame</h2>
+    <div id="choix-cartes"></div>
+  </div>
+</section>
+
+<!-- pause -->
+<section id="pause" class="ecran">
+  <div class="pause-bloc">
+    <h2>Pause</h2>
+    <nav class="menu" id="menu-pause"></nav>
+    <div id="pause-build"></div>
+  </div>
+</section>
+
+<!-- mort / victoire -->
+<section id="fin" class="ecran">
+  <div class="fin-bloc">
+    <p class="sur-titre" id="fin-sur"></p>
+    <h2 id="fin-titre"></h2>
+    <div id="fin-stats"></div>
+    <nav class="menu" id="menu-fin"></nav>
+  </div>
+</section>
+
+<!-- forge (méta) -->
+<section id="forge" class="ecran">
+  <div class="forge-bloc">
+    <p class="sur-titre">Le Clocher</p>
+    <h2>La Forge</h2>
+    <p class="forge-scories"><b id="forge-scories">0</b> scories</p>
+    <div id="forge-onglets"></div>
+    <div id="forge-liste"></div>
+    <nav class="menu"><button class="btn" id="forge-retour">Retour</button></nav>
+  </div>
+</section>
+
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>
