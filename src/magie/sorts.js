@@ -82,7 +82,7 @@ function materiaux() {
   const uSpectre = uniform(1);
   const fres = float(1).sub(normalWorld.dot(cameraPosition.sub(positionWorld).normalize()).abs()).pow(2.2);
   const spectre = matTransparent({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  spectre.colorNode = vec3(0.55, 0.75, 1.0).mul(fres.mul(5).add(0.25)).mul(uSpectre);
+  spectre.colorNode = vec3(0.6, 0.8, 1.0).mul(fres.mul(6).add(0.45)).mul(uSpectre);
   spectre.userData.uSpectre = uSpectre;
   fonte.userData.vapeur = vapeur;
   _mats = { fonte, vapeur, spectre };
@@ -307,8 +307,8 @@ export class Sorts {
     J.distorsions.onde(_v.copy(p).setY(1.2), R * 0.7, 1.1 * force, 0.5, 0.12);
     J.lumieres.flash(_v.copy(p).setY(2), new THREE.Color(0.6, 0.78, 1), 70 * force, 0.4, 14);
     J.particules.poussiere(p, Math.round(30 * force), 2.4, 6);
-    if (force >= 1) { J.marques.fissure(p, 3, 0.4, 3); J.eclats.souffle(p, 6, 8); J.juice.frameImpact(0.5, 0); }
-    J.juice.secouer(0.3 * force); J.juice.zoom(-3 * force); J.juice.flouRadial(0.5 * force); J.juice.vibrer(0.6, 0.9, 300);
+    if (force >= 1) { J.marques.fissure(p, 3, 0.4, 3); J.eclats.souffle(p, 6, 8); J.juice.frameImpact(0.25, 0); }
+    J.juice.secouer(0.25 * force); J.juice.zoom(-2 * force); J.juice.flouRadial(0.15 * force); J.juice.vibrer(0.6, 0.9, 300);
     for (let q = 0; q < 50; q++) { const a = q / 50 * Math.PI * 2; J.particules.lum.emettre({ x: p.x + Math.cos(a) * 1.2, y: 0.4, z: p.z + Math.sin(a) * 1.2, vx: Math.cos(a) * 12, vy: 0.5, vz: Math.sin(a) * 12, vie: 0.45, taille: 0.02, etire: 0.08, frottement: 2, r: 0.6, g: 0.78, b: 1, intensite: 6 }); }
   }
 

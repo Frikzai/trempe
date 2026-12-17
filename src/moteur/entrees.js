@@ -30,8 +30,8 @@ export class Entrees {
     this.actif = true;
     this.surPause = null;
     this.surAction = null; // actions d'interface (inventaire, Rosace, Psautier)
-    // actions fixes : clic G taille, clic D marteau, F trempe, Q permuter, E art de l'arme, R tracer un signe
-    this.barre = { g: 'taille', d: 'marteau', f: 'trempe', q: 'permuter', e: 'art', r: 'signe' };
+    // actions fixes : clic G taille, clic D marteau, F trempe, E art de l'arme, R tracer un signe
+    this.barre = { g: 'taille', d: 'marteau', f: 'trempe', q: null, e: 'art', r: 'signe' };
     this.stickDroit = { x: 0, y: 0 };
     this.etiquettes = { KeyQ: 'Q', KeyE: 'E', KeyR: 'R', KeyF: 'F' };
     if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then((m) => { for (const k of ['KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyI', 'KeyP', 'KeyG', 'KeyC']) { const v = m.get(k); if (v) this.etiquettes[k] = v.toUpperCase(); } }).catch(() => {});

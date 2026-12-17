@@ -69,7 +69,6 @@ export const TYPES_OBJET = {
 /** Emplacements du personnage (ordre d'affichage), libellé et type d'objet accepté. */
 export const EMPLACEMENTS = {
   arme: { nom: 'Arme', accepte: 'arme' },
-  arme2: { nom: 'Seconde arme', accepte: 'arme' },
   heaume: { nom: 'Heaume', accepte: 'heaume' },
   spalieres: { nom: 'Spalières', accepte: 'spalieres' },
   cuirasse: { nom: 'Cuirasse', accepte: 'cuirasse' },

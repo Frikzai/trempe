@@ -3,7 +3,7 @@ import './styles/style.styl';
 import * as THREE from 'three';
 import { HDRLoader } from 'three/addons/loaders/HDRLoader.js';
 import { Rendu } from './rendu/rendu.js';
-import { chargerManifest, partage, getManifest, initKTX2, prechargerTextures } from './rendu/materiaux.js';
+import { chargerManifest, partage, getManifest, initKTX2, prechargerTextures, jeuPBR } from './rendu/materiaux.js';
 import { kit } from './acteurs/kit.js';
 import { Entrees } from './moteur/entrees.js';
 import { Juice } from './moteur/juice.js';
@@ -11,12 +11,13 @@ import { Particules } from './rendu/particules.js';
 import { Trainee, Distorsions, Marques, LumieresImpact, Fantomes } from './rendu/vfx.js';
 import { Pluie } from './rendu/pluie.js';
 import { chargerProps } from './monde/arene.js';
+import { construireDecor } from './monde/decors.js';
 import { Combat } from './combat/combat.js';
 import { Eclats, initPhysique } from './combat/eclats.js';
 import { CameraRig } from './camera.js';
 import { Hud } from './hud.js';
 import { Partie } from './jeu/partie.js';
-import { Dangers } from './acteurs/boss.js';
+import { Dangers, creerBoss } from './acteurs/boss.js';
 import { Ennemi } from './acteurs/ennemi.js';
 import { Joueur } from './acteurs/joueur.js';
 import { Menus } from './jeu/menus.js';
@@ -135,10 +136,18 @@ async function prechauffer() {
   const devant = new THREE.Vector3(); cam.getWorldDirection(devant); devant.y = 0; devant.normalize();
   const droite = new THREE.Vector3(-devant.z, 0, devant.x);
   const point = (k, l) => cam.position.clone().setY(0).addScaledVector(devant, k).addScaledVector(droite, l);
-  const temp = ['creux', 'rempart', 'heron', 'thurifere', 'noye'].map((t, i) => {
-    const p = point(6, (i - 2) * 1.3);
-    const e = new Ennemi(J, t, p.x, p.z, { elite: i === 1 }); e.tEtat = 5; e._apparition(0); e._poser(0.016); return e;
-  });
+  // chaque type d'armure, normale et d'élite, arme en main (sinon son shader se compile en plein combat)
+  const temp = ['creux', 'rempart', 'heron', 'thurifere', 'noye'].flatMap((t, i) => [false, true].map((elite) => {
+    const p = point(elite ? 7.5 : 6, (i - 2) * 1.3);
+    const e = new Ennemi(J, t, p.x, p.z, { elite }); e.tEtat = 5; e._apparition(0); e._poser(0.016);
+    if (e.sq.arme) e.sq.arme.visible = true; if (e.sq.bouclier) e.sq.bouclier.visible = true;
+    return e;
+  }));
+  // les cinq gardiens
+  for (let s = 0; s < 5; s++) {
+    try { const b = creerBoss(J, s); b.pos.copy(point(10, (s - 2) * 2.4)); b.tEtat = 9; if (b._apparition) b._apparition(0); b._poser(0.016); if (b.sq && b.sq.arme) b.sq.arme.visible = true; temp.push(b); }
+    catch (err) { console.warn('préchauffage gardien', s, err); }
+  }
   const jt = new Joueur(J); const pj = point(4.5, 0); jt.pos.copy(pj); jt._poser(0.016); jt._effetsLame(0.016);
   const p = point(5, 0).setY(1);
   J.particules.etincelles(p, new THREE.Vector3(0, 1, 0), 20, 5, 1); J.particules.vapeur(p, 4, 0.3, 1, 0.5, 1); J.particules.cendres(p, new THREE.Vector3(0, 1, 0), 4, 1);
@@ -154,6 +163,19 @@ async function prechauffer() {
   S.eclairs[0].dessiner([point(6, -1).setY(2), point(6, 1).setY(0.5)], cam, new THREE.Color(0.6, 0.8, 1), 8);
   const armesTemp = ['fleau', 'faux', 'maree', 'fendoir'].map((ame, i) => { const a = new (jt.armeV.constructor)(jt, { ame }); if (a.meshFroide) { a.meshFroide.position.copy(point(5.5, (i - 1.5) * 0.7)).setY(0.4); J.rendu.scene.add(a.meshFroide); } if (a.meshFusion) { a.meshFusion.visible = true; a.meshFusion.position.copy(point(5.6, (i - 1.5) * 0.7 + 0.3)).setY(0.4); J.rendu.scene.add(a.meshFusion); } if (a.tete) { a.tete.position.copy(point(5.5, (i - 1.5) * 0.7)).setY(1); J.rendu.scene.add(a.tete); } return a; });
   if (jt.armeV.meshFusion) { jt.armeV.meshFusion.visible = true; }
+  // maillons du fléau, gantelets de forge, sceau, butin de chaque sorte
+  const extras = [];
+  for (const a of armesTemp) if (a.maillons) a.maillons.forEach((m, k) => { m.position.copy(point(5.5, -1.05 + k * 0.05)).setY(1.2); J.rendu.scene.add(m); extras.push(m); });
+  if (kit.a('gantelet_forge')) { const gf = jt.sq.construire('gantelet_forge'); gf.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.ar = jt.sq.ar; } }); gf.position.copy(point(5, -2)).setY(1); J.rendu.scene.add(gf); extras.push(gf); }
+  try { const sc = J.partie._creerSceau(point(7, -3), 'vitrail'); extras.push(sc.g); } catch (err) { console.warn('préchauffage sceau', err); }
+  // décors des quatre autres strates, en miniature devant la caméra (leurs matériaux et géométries)
+  const faux = { groupe: new THREE.Group(), obstacles: [], follets: [], rayonPiliers: 15.6, r: Math.random, foyers: { ajouter: (src) => src } };
+  const propsDecor = await chargerProps();
+  for (let st = 1; st < 5; st++) construireDecor(faux, st, propsDecor);
+  // sols des autres strates : leurs textures partent vers la carte graphique pendant le chargement
+  for (const nomTex of ['pierre_mousse', 'pierre_brute', 'metal_rouille']) { const jt2 = jeuPBR(nomTex, [52 / 4, 52 / 4]); const dalle = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshStandardMaterial({ map: jt2.map, normalMap: jt2.normalMap, roughnessMap: jt2.roughnessMap, aoMap: jt2.aoMap })); dalle.position.set(Math.random() * 4 - 2, 1, -2); faux.groupe.add(dalle); }
+  faux.groupe.scale.setScalar(0.2); faux.groupe.position.copy(point(7, 0)).setY(0.3); J.rendu.scene.add(faux.groupe); extras.push(faux.groupe);
+  J.butin.lacher(point(5, 2).setY(1), [{ rarete: 'magique', nom: '…' }, { type: 'vitrail', couleur: 'bleu', taille: 1, nom: '…' }, { type: 'page', signe: 'v', nom: '…' }, { monnaie: 'scories', n: 1 }]);
   const debut = performance.now();
   for (let i = 0; i < 60 && performance.now() - debut < 2500; i++) {
     J.trainee.maj(0.016, jt.couleurChaleur); J.particules.maj(0.016); J.butin.maj(0.016); J.dangers.maj(0.016);
@@ -163,6 +185,8 @@ async function prechauffer() {
   for (const e of temp) e.supprimer();
   J.rendu.scene.remove(jt.sq.racine);
   for (const a of armesTemp) { for (const m of [a.meshFroide, a.meshFusion, a.tete]) if (m) J.rendu.scene.remove(m); }
+  for (const m of extras) if (m.parent) m.parent.remove(m);
+  J.partie.planifies = []; // le Chapitre programme ses deux autres voix : on les annule
   S.vider(); J.rosace.configurer([]);
   J.marques.vider(); J.dangers.vider(); J.butin.vider(); J.particules.vider(); J.trainee.couper(); J.lumiereLame.intensity = 0;
 }
@@ -208,7 +232,7 @@ function pas(dt) {
   J.combat.maj(dt);
   if (J.etat === 'jeu') { J.butin.maj(dt); J.dangers.maj(dt); }
   J.sorts.maj(dt);
-  J.rosace.maj(dt, J.etat === 'jeu');
+  J.rosace.maj(dt, J.etat === 'jeu', J.etat === 'titre');
   J.eclats.maj(dt);
   J.particules.maj(dt);
   J.trainee.maj(dt, J.joueur ? J.joueur.couleurChaleur : null);
@@ -254,7 +278,7 @@ function brancherRPG(J) {
     if (j.pv > st.pvMax) j.pv = st.pvMax; else if (st.pvMax > ancienMax) j.pv += st.pvMax - ancienMax;
     // apparence : l'équipement se voit sur l'armure
     const eq = P.d.equipement;
-    j.equiperArmes([eq.arme || { ame: 'braise' }, eq.arme2 || null]);
+    j.equiperArmes([eq.arme || { ame: 'braise' }]);
     // magie : signes appris ; Rosace : colonnes de lumière dans l'arène
     j.grimoire.appris = new Set(P.d.signes || []);
     J.rosace && J.rosace.configurer(colonnesRosace(P.d.rosace, P.d.niveau));

@@ -48,7 +48,7 @@ for (const t of types) {
   verifier(Object.values(BASES).some((b) => b.emplacement === t && b.niveauMin === 1), 'base de niveau 1', t);
 }
 for (const [k, e] of Object.entries(EMPLACEMENTS)) verifier(TYPES_OBJET[e.accepte] && e.nom, 'EMPLACEMENTS', k);
-verifier(Object.keys(EMPLACEMENTS).length === 10, 'EMPLACEMENTS = 10');
+verifier(Object.keys(EMPLACEMENTS).length === 9, 'EMPLACEMENTS = 9');
 
 const idsAff = new Set();
 const nomsAff = new Set();

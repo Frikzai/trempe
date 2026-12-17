@@ -11,17 +11,20 @@ import { alea } from '../moteur/outils.js';
 const HAUTEUR = 15;
 const _v = new THREE.Vector3();
 
-function materiauColonne(hex) {
-  const uI = uniform(1);
+let _matColonne = null;
+const NOIR = new THREE.Color(0, 0, 0);
+/** Un seul matériau pour toutes les colonnes : couleur et scintillement viennent de l'objet. */
+function materiauColonne() {
+  if (_matColonne) return _matColonne;
+  const uI = uniform(new THREE.Color()).onObjectUpdate(({ object }) => object.userData.teinteColonne || NOIR);
   const m = matTransparent({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
-  const c = new THREE.Color(hex);
   const u = uv();
   // épaisseur vue : brillant au cœur, bords fondus (comme les rais de lune de la nef)
   const coeur = abs(dot(normalView, positionViewDirection)).pow(4);
   const vertical = smoothstep(0, 0.1, u.y).mul(float(1).sub(smoothstep(0.55, 1, u.y))).mul(mix(float(1.5), float(0.5), u.y));
   const n = texture(partage.bruit.value, positionWorld.xz.mul(0.25).add(vec2(time.mul(0.03), positionWorld.y.mul(0.08).sub(time.mul(0.05))))).r;
-  m.colorNode = color(c.r, c.g, c.b).mul(coeur.mul(vertical).mul(n.mul(0.7).add(0.45)).mul(0.09)).mul(uI);
-  m.userData.uI = uI;
+  m.colorNode = uI.mul(coeur.mul(vertical).mul(n.mul(0.7).add(0.45)).mul(0.09));
+  _matColonne = m;
   return m;
 }
 
@@ -36,7 +39,7 @@ export class LumieresRosace {
     this.mats = {};
     this.peint = false;
     partage.eauRosace = (x, z) => this.eau(x, z);
-    for (const [k, c] of Object.entries(COULEURS)) this.mats[k] = materiauColonne(c.hex);
+    materiauColonne();
   }
 
   /** Une colonne de chaque couleur devant la caméra, le temps de compiler leurs pipelines. */
@@ -54,8 +57,8 @@ export class LumieresRosace {
     for (const c of this.colonnes) this.groupe.remove(c.mesh);
     this.colonnes = (colonnes || []).map((col, i) => {
       const def = COULEURS[col.couleur]; if (!def) return null;
-      if (!this.mats[col.couleur]) this.mats[col.couleur] = materiauColonne(def.hex);
-      const mesh = new THREE.Mesh(this.geo, this.mats[col.couleur]);
+      const mesh = new THREE.Mesh(this.geo, materiauColonne());
+      mesh.userData.teinteColonne = new THREE.Color(def.hex);
       mesh.renderOrder = 16; mesh.layers.set(COUCHE_SANS_REFLET); mesh.frustumCulled = false;
       this.groupe.add(mesh);
       const rayon = 1.25 + col.force * 0.12 + (col.pure ? 0.4 : 0);
@@ -75,7 +78,7 @@ export class LumieresRosace {
       c.x = Math.sin(c.angle) * d; c.z = Math.cos(c.angle) * d;
       c.mesh.position.set(c.x, 0.01, c.z);
       c.mesh.scale.set(c.rayon, 1, c.rayon);
-      c.mesh.material.userData.uI.value = 0.85 + 0.15 * Math.sin(c.phase * 3.1);
+      c.mesh.userData.teinteColonne.copy(c.couleurRGB).multiplyScalar(0.85 + 0.15 * Math.sin(c.phase * 3.1));
     }
   }
 
@@ -85,6 +88,15 @@ export class LumieresRosace {
     const x = M.rosace.x, N = M.rosace.c.width;
     x.globalCompositeOperation = 'source-over'; x.fillStyle = '#000'; x.fillRect(0, 0, N, N);
     x.globalCompositeOperation = 'lighter';
+    // halos fixes des foyers (torches, bougies, braseros…)
+    for (const h of partage.halosFixes || []) {
+      const px = (h.x - M.boite.x) / M.boite.z * N, py = (1 - (h.z - M.boite.y) / M.boite.w) * N, r = h.r / M.boite.z * N;
+      const g = x.createRadialGradient(px, py, 0, px, py, r), c = h.couleur;
+      const rgb = (a) => `rgba(${Math.round(c.r * 255)},${Math.round(c.g * 255)},${Math.round(c.b * 255)},${a})`;
+      g.addColorStop(0, rgb(h.force)); g.addColorStop(0.45, rgb(h.force * 0.45)); g.addColorStop(1, rgb(0));
+      x.fillStyle = g; x.beginPath(); x.arc(px, py, r, 0, Math.PI * 2); x.fill();
+    }
+    this.versionPeinte = partage.halosVersion;
     for (const c of this.colonnes) {
       const px = (c.x - M.boite.x) / M.boite.z * N, py = (1 - (c.z - M.boite.y) / M.boite.w) * N;
       const r = c.rayon * 1.35 / M.boite.z * N;
@@ -108,14 +120,21 @@ export class LumieresRosace {
     return res;
   }
 
-  maj(dt, actif = true) {
+  maj(dt, actif = true, halosSeuls = false) {
     const J = this.J, j = J.joueur;
     this.groupe.visible = actif && this.colonnes.length > 0;
-    if (!actif || !this.colonnes.length) { if (this.peint) { this.peint = false; this.vider(); } if (j) j.lumiereRosace = null; return; }
+    if (!actif || !this.colonnes.length) {
+      if (j) j.lumiereRosace = null;
+      const halos = (actif || halosSeuls) && partage.halosFixes && partage.halosFixes.length;
+      if (halos) { if (!this.peint || this.versionPeinte !== partage.halosVersion || this.colonnesPeintes) { this.colonnesPeintes = false; const c = this.colonnes; this.colonnes = []; this._peindre(); this.colonnes = c; this.peint = true; } }
+      else if (this.peint) { this.peint = false; this.vider(); }
+      return;
+    }
+    this.colonnesPeintes = true;
     this.peint = true;
     this._placer(dt);
     this.tPeinture -= dt;
-    if (this.tPeinture <= 0) { this.tPeinture = 0.05; this._peindre(); }
+    if (this.tPeinture <= 0) { this.tPeinture = 0.25; this._peindre(); }
     // poussière lumineuse qui tombe dans les colonnes
     for (const c of this.colonnes) if (Math.random() < dt * 10) {
       const a = Math.random() * 6.28, r = Math.random() * c.rayon * 0.9;

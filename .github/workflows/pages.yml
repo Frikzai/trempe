@@ -29,7 +29,6 @@ jobs:
       - name: Alléger le site (comme la version livrée)
         run: |
           rm -f dist/assets/models/*.glb dist/assets/hdri/*_2k.hdr
-          rm -rf dist/assets/props/kite_shield dist/assets/props/wooden_crate_02
           find dist/assets/tex -name '*.jpg' -delete
           touch dist/.nojekyll
           du -sh dist

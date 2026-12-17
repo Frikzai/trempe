@@ -54,8 +54,8 @@ export class Joueur {
     this.secousseTorse = 0;
     this.recharges = {};
     this.ctx = contexteBase(null);
-    // armes vivantes : deux âmes portées, une en main (Q pour permuter)
-    this.armes = [new ArmeVivante(this, { ame: 'braise' }), null];
+    // arme vivante : celle qu'on a équipée, et elle seule
+    this.armes = [new ArmeVivante(this, { ame: 'braise' })];
     this.iArme = 0;
     this.armes[0].activer();
     this.grimoire = new Grimoire(this);
@@ -159,7 +159,6 @@ export class Joueur {
   _entreesAction(E, libre) {
     if (E.consommer('esquive')) return this.debuterEsquive();
     if (E.consommer('signe')) { if (this.grimoire.debuter()) return true; }
-    if (E.consommer('permuter')) this.permuter();
     if (E.consommer('trempe')) { if (this.utiliser('trempe')) return true; }
     if (E.consommer('art')) { if (this.utiliserArt()) return true; }
     const F = this.forme;
@@ -185,28 +184,6 @@ export class Joueur {
     const id = ART_VERS_COMPETENCE[art] || 'cri';
     if (this.lameLancee && id === 'ancre' && this.lameLancee.harpon !== (art === 'harpon')) { this.jeu.hud && this.jeu.hud.refus('Il te faut ton arme'); return false; }
     return this.utiliser(id, false, art);
-  }
-
-  /** Permute les deux armes portées (Q). */
-  permuter(silencieux = false) {
-    const J = this.jeu;
-    const autre = this.armes[1 - this.iArme];
-    if (!autre) { if (!silencieux) J.hud && J.hud.refus('Pas de seconde arme — équipe-la dans l\'inventaire'); return false; }
-    if (this.lameLancee) { if (!silencieux) J.hud && J.hud.refus('Il te faut ton arme'); return false; }
-    if (this.etat === 'competence' || this.etat === 'signe') return false;
-    this.armeV.desactiver();
-    this.iArme = 1 - this.iArme;
-    this.armeV.forme = 'froide'; this.armeV.k = 0; this.armeV.majForme(this.chaleur); this.armeV.k = this.armeV.kCible;
-    this.armeV.activer(); this.armeV.maj(0);
-    this.prochainLeger = null; this.memoireCombo = 0;
-    if (!silencieux) {
-      J.fantomes.capturer(this.sq.racine, new THREE.Color(1, 0.55, 0.2), 0.3);
-      J.particules.braises(_w.copy(this.pos).setY(1.1), 24, 0.5, 2);
-      J.particules.etincelles(_w.copy(this.pos).setY(1.2), _u.set(0, 1, 0), 30, 5, Math.max(0.4, this.h), 1.4);
-      J.trainee.couper();
-      J.hud && J.hud.majArmes && J.hud.majArmes(this, true);
-    }
-    return true;
   }
 
   /** Forme de l'arme (froide ↔ fusion) : la transformation se voit, se sent et change les coups. */
@@ -376,8 +353,6 @@ export class Joueur {
       const F = this.forme;
       if (E.enAttente('taille') && this.prochainLeger) { E.consommer('taille'); this.avanceTotal = undefined; return this.debuterCoup(this.contre.reste > 0 ? F.estoc : this.prochainLeger, { contre: this.contre.reste > 0 }); }
       if (E.enAttente('marteau') && !c.lourd) { E.consommer('marteau'); this.avanceTotal = undefined; return this.debuterCoup((c.cle === 'leger2' || c.cle === 'leger3') && F.envol ? F.envol : F.lourd, { contre: this.contre.reste > 0 }); }
-      // permutation foudroyante : changer d'arme en plein enchaînement déclenche son coup lourd
-      if (E.enAttente('permuter') && !this.lameLancee) { E.consommer('permuter'); if (this.permuter()) { this.avanceTotal = undefined; this.jeu.juice.flouRadial(0.5); return this.debuterCoup(this.forme.lourd, { relais: true }); } }
       if (E.enAttente('art')) { E.consommer('art'); this.avanceTotal = undefined; if (this.utiliserArt()) return; }
       if (E.enAttente('signe')) { E.consommer('signe'); this.avanceTotal = undefined; if (this.grimoire.debuter()) return; }
       if (E.enAttente('trempe') && this.chaleur >= (this.stats.trempeMin ?? 12)) { E.consommer('trempe'); this.avanceTotal = undefined; return this.debuterTrempe(); }
@@ -653,8 +628,9 @@ export class Joueur {
   /** Remplace la lame tenue (Fendoir, Aiguille…) en gardant le matériau chauffé. */
   changerLame(nom) { this.equiperArmes([{ ame: nom === 'fendoir' ? 'fendoir' : 'braise' }, this.armes[1] && this.armes[1].objet]); }
 
-  /** Équipe les deux armes vivantes (objets d'inventaire ou {ame}). */
+  /** Équipe l'arme vivante (objet d'inventaire ou {ame}) ; un second élément éventuel est ignoré. */
   equiperArmes(objets) {
+    objets = [objets[0] || { ame: 'braise' }];
     const cle = (o) => (o ? (o.id || '') + ':' + (o.ame || (o.visuel && o.visuel.mesh) || 'braise') : '');
     const avant = this.armes.map((a) => (a ? cle(a.objet) : ''));
     const apres = objets.map(cle);

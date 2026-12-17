@@ -102,6 +102,7 @@ table.commandes th { font-size: 11px; letter-spacing: .14em; text-transform: upp
 #annonce { position: absolute; left: 0; right: 0; top: 23%; text-align: center; font-family: var(--serif); font-weight: 700; font-size: 64px; letter-spacing: .16em; opacity: 0; color: #fff3dd; text-shadow: 0 0 20px rgba(255,120,40,.8), 0 4px 0 rgba(0,0,0,.4); }
 
 #annonce.petit { font-size: 34px; }
+#annonce.long { font-size: 40px; }
 #annonce.contre { color: #fff; text-shadow: 0 0 24px #ff6a20, 0 0 60px #ff3a00; }
 #annonce.eclat { font-size: 76px; color: #fff; text-shadow: 0 0 10px #fff, 0 0 40px #ffa050, 0 0 80px #ff4a10; }
 #annonce.grand { font-size: 52px; letter-spacing: .3em; }
@@ -115,7 +116,7 @@ table.commandes th { font-size: 11px; letter-spacing: .14em; text-transform: upp
 @keyframes cible { 50% { transform: rotate(45deg) scale(.8); } }
 #gravures-hud { position: absolute; left: 34px; top: 30px; display: flex; flex-wrap: wrap; gap: 6px; max-width: 360px; }
 #gravures-hud span { font-size: 11px; letter-spacing: .08em; padding: 3px 8px; border: 1px solid var(--c, #888); color: var(--c, #ccc); background: rgba(0,0,0,.45); }
-#aide-touches { position: absolute; right: 40px; bottom: 34px; font-size: 13px; color: var(--texte-doux); text-align: right; line-height: 1.8; opacity: 0; transition: opacity 1s; }
+#aide-touches { position: absolute; right: 40px; bottom: 150px; font-size: 13px; color: var(--texte-doux); text-align: right; line-height: 1.8; opacity: 0; transition: opacity 1s; }
 #aide-touches.visible { opacity: 1; }
 #aide-touches b { color: var(--texte); font-weight: 600; padding: 1px 6px; border: 1px solid rgba(255,255,255,.2); border-radius: 3px; margin-left: 6px; font-size: 11px; }
 
@@ -221,8 +222,6 @@ body.panneau-ouvert .ecran, body.panneau-ouvert #hud { opacity: 0 !important; po
 .arme-v.vapeur small { color: #cfe6ff; text-shadow: 0 0 8px #6aa8ff; }
 .arme-v.vapeur.main { box-shadow: 0 0 18px rgba(120,170,255,.5); }
 .arme-v.vide { opacity: .25; }
-.permut { display: flex; flex-direction: column; align-items: center; color: #c9a86a; font-size: 16px; }
-.permut .k { font-size: 10px; letter-spacing: .06em; }
 .comp em { position: absolute; left: 0; right: 0; bottom: 1px; font-style: normal; font-size: 8.5px; letter-spacing: .04em; color: rgba(232,220,198,.7); text-align: center; white-space: nowrap; overflow: hidden; }
 .comp b { margin-top: -6px; }
 
@@ -237,3 +236,12 @@ body.panneau-ouvert .ecran, body.panneau-ouvert #hud { opacity: 0 !important; po
 #halo-hud { position: absolute; left: 50%; bottom: 104px; transform: translateX(-50%); display: flex; gap: 8px; opacity: 0; transition: opacity .3s; pointer-events: none; }
 #halo-hud.visible { opacity: 1; }
 #halo-hud span { padding: 3px 12px; font-size: 12px; letter-spacing: .06em; color: #f4ecdc; border: 1px solid var(--c); background: rgba(6,6,10,.55); box-shadow: 0 0 14px var(--c), inset 0 0 10px var(--c); text-shadow: 0 0 6px var(--c); }
+
+// écrans étroits : la barre d'action se range à droite pour ne pas couvrir la jauge de chaleur
+@media (max-width: 1150px)
+  #barre-competences
+    left: auto
+    right: 18px
+    transform: none
+  #aide-touches
+    bottom: 120px

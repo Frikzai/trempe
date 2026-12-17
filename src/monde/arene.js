@@ -7,16 +7,32 @@ import { COUCHE_SANS_REFLET, MRT_NEUTRE } from '../rendu/rendu.js';
 import { uniform, abs, dot, pow, smoothstep, uv, float, texture, positionWorld, vec2, vec4, time, normalView, positionViewDirection } from 'three/tsl';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { rng, alea, bruit1 } from '../moteur/outils.js';
+import { Foyers } from './foyers.js';
+import { construireDecor } from './decors.js';
 
 export const STRATES = [
   { nom: 'La Nef', lune: 0x9fb4ff, luneI: 1.45, brouillard: 0x0b0f18, densite: 0.03, brasero: 0xff8a3a, flaques: 0.52, eau: 0, pluie: 1, expo: 1.0, teinte: 0x8d8b88 },
-  { nom: 'Le Cloître des Noyés', lune: 0x86a8d8, luneI: 1.6, brouillard: 0x081217, densite: 0.036, brasero: 0xff9550, flaques: 0.7, eau: 1, pluie: 1, expo: 1.0, teinte: 0x7d8a8a },
-  { nom: "L'Ossuaire", lune: 0x8c94b8, luneI: 0.9, brouillard: 0x0d0b0c, densite: 0.055, brasero: 0xffb070, flaques: 0.4, eau: 0, pluie: 0.4, expo: 1.1, teinte: 0x9a9080 },
-  { nom: 'La Fonderie', lune: 0xa08a90, luneI: 0.7, brouillard: 0x140806, densite: 0.035, brasero: 0xff5a18, flaques: 0.3, eau: 0, pluie: 0.25, expo: 1.0, teinte: 0x6a5a52 },
+  { nom: 'Le Cloître des Noyés', lune: 0x86a8d8, luneI: 1.6, brouillard: 0x081217, densite: 0.036, brasero: 0xff9550, flaques: 0.85, sol: 'pierre_mousse', eau: 1, pluie: 1, expo: 1.0, teinte: 0x7d8a8a },
+  { nom: "L'Ossuaire", sol: 'pierre_brute', lune: 0x8c94b8, luneI: 1.15, brouillard: 0x0d0b0c, densite: 0.055, brasero: 0xffb070, flaques: 0.4, eau: 0, pluie: 0.4, expo: 1.1, teinte: 0x9a9080 },
+  { nom: 'La Fonderie', sol: 'metal_rouille', lune: 0xa08a90, luneI: 0.7, brouillard: 0x140806, densite: 0.035, brasero: 0xff5a18, flaques: 0.3, eau: 0, pluie: 0.25, expo: 1.0, teinte: 0x6a5a52 },
   { nom: 'Le Cœur-Forge', lune: 0x8090ff, luneI: 1.2, brouillard: 0x0a0608, densite: 0.04, brasero: 0xff6a20, flaques: 0.55, eau: 0, pluie: 0.8, expo: 1.05, teinte: 0x6a6060 },
 ];
 
 /** Colonne de clair de lune factice (qualités sans godrays) : cône additif à bords doux. */
+const POOL_RAYONS = [];
+const CACHE_PIERRE = new Map();
+const MAT_LAMPE = new Map();
+let _matsBrasero = null;
+/** Fer et braises des braseros : partagés par toutes les arènes (la couleur des braises suit la strate). */
+function matsBrasero() {
+  if (!_matsBrasero) _matsBrasero = {
+    fer: new THREE.MeshStandardMaterial({ color: 0x2a2624, metalness: 1, roughness: 0.6 }),
+    ferDouble: new THREE.MeshStandardMaterial({ color: 0x2a2624, metalness: 1, roughness: 0.6, side: THREE.DoubleSide }),
+    braises: new THREE.MeshStandardMaterial({ color: 0x000000, emissive: new THREE.Color(0xff8a3a), emissiveIntensity: 6 }),
+    geoPied: new THREE.CylinderGeometry(0.06, 0.12, 1.0, 8), geoVasque: new THREE.CylinderGeometry(0.42, 0.22, 0.32, 16, 1, true), geoBraises: new THREE.CircleGeometry(0.38, 16),
+  };
+  return _matsBrasero;
+}
 function materiauRayon(couleur, intensite) {
   const u = { uCouleur: uniform(new THREE.Color(couleur)), uIntensite: uniform(intensite) };
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
@@ -66,6 +82,8 @@ export class Arene {
     this.braseros = [];
     this.rayons = [];
     this.obstacles = [];          // cercles {x, z, r}
+    this.foyers = new Foyers(rendu);
+    this.follets = [];
     this.temps = 0;
     this.prochainEclair = alea(6, 14);
     this.eclair = 0;
@@ -76,7 +94,7 @@ export class Arene {
     sc.add(g);
     // ------------------------------------------------ sol
     this.flaques = creerMasqueFlaques(52, Math.floor(r() * 1000), S.flaques);
-    const solMat = materiauSol(this.rendu, this.flaques, [52 / 4, 52 / 4]);
+    const solMat = materiauSol(this.rendu, this.flaques, [52 / 4, 52 / 4], S.sol || 'sol');
     solMat.color.set(0x8a8784).multiplyScalar(0.78);
     solMat.userData.u.uEau.value = S.eau ? 0.35 : 0;
     const solGeo = new THREE.CircleGeometry(26, 96); solGeo.rotateX(-Math.PI / 2);
@@ -89,8 +107,9 @@ export class Arene {
     this.solMat = solMat;
 
     // ------------------------------------------------ piliers + arcs
-    const pierre = materiauPierre('mur', [1, 1], S.teinte);
-    const pierreArchi = materiauPierre('mur', [1, 1], S.teinte);
+    // pierre : un matériau par teinte de strate, gardé d'un étage à l'autre
+    if (!CACHE_PIERRE.has(S.teinte)) CACHE_PIERRE.set(S.teinte, materiauPierre('mur', [1, 1], S.teinte));
+    const pierre = CACHE_PIERRE.get(S.teinte), pierreArchi = pierre;
     const nbP = 16;
     const piliers = kit.architecture('pilier');
     const arcGeo = kit.architecture('arc');
@@ -173,8 +192,9 @@ export class Arene {
       this.braseros.push(b);
       this.obstacles.push({ x, z, r: 0.55 });
     }
-    // décor : statues dans les alcôves, gravats, rochers
+    // décor : statues dans les alcôves, gravats, rochers, puis le décor propre à la strate (et ses foyers)
     this._decor(props, pierre, r);
+    construireDecor(this, STRATES.indexOf(S), props);
 
     // ambiance
     sc.fog = new THREE.FogExp2(S.brouillard, S.densite);
@@ -241,7 +261,8 @@ export class Arene {
     const geo = new THREE.CylinderGeometry(1.0, 1.9, longueur, 24, 1, true);
     geo.translate(0, -longueur / 2, 0);
     geo.scale(1, 1, 1.9);
-    const mat = materiauRayon(S.lune, 0.035 * face * S.luneI / 2);
+    const mat = POOL_RAYONS.pop() || materiauRayon(S.lune, 1);
+    mat.userData.u.uCouleur.value.set(S.lune); mat.userData.u.uIntensite.value = 0.035 * face * S.luneI / 2;
     // le cylindre de base pointe vers -Y : on l'aligne sur la direction de la lune
     const m = new THREE.Mesh(geo, mat);
     m.position.copy(debut);
@@ -252,16 +273,16 @@ export class Arene {
   }
   _brasero(x, z, S, props, i = 0) {
     const g = new THREE.Group(); g.position.set(x, 0, z);
-    const fer = new THREE.MeshStandardMaterial({ color: 0x2a2624, metalness: 1, roughness: 0.6 });
-    const pied = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.12, 1.0, 8), fer); pied.position.y = 0.5;
-    const vasque = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.22, 0.32, 16, 1, true), fer); vasque.position.y = 1.12; vasque.material.side = THREE.DoubleSide;
-    const braises = new THREE.Mesh(new THREE.CircleGeometry(0.38, 16), new THREE.MeshStandardMaterial({ color: 0x000000, emissive: new THREE.Color(S.brasero), emissiveIntensity: 6 }));
+    const MB = matsBrasero(); MB.braises.emissive.set(S.brasero);
+    const pied = new THREE.Mesh(MB.geoPied, MB.fer); pied.position.y = 0.5;
+    const vasque = new THREE.Mesh(MB.geoVasque, MB.ferDouble); vasque.position.y = 1.12;
+    const braises = new THREE.Mesh(MB.geoBraises, MB.braises);
     braises.rotation.x = -Math.PI / 2; braises.position.y = 1.2;
     for (const m of [pied, vasque]) { m.castShadow = true; m.receiveShadow = true; }
     g.add(pied, vasque, braises);
-    const l = this.rendu.lumieresBraseros[i]; l.color.set(S.brasero); l.intensity = 14; l.position.set(x, 1.7, z);
     this.groupe.add(g);
-    return { g, l, base: 14, braises, x, z, flamme: 0 };
+    this.foyers.ajouter({ p: new THREE.Vector3(x, 1.7, z), couleur: S.brasero, base: 14, portee: 13, halo: { r: 3, force: 0.6 } });
+    return { g, base: 14, braises, x, z, flamme: 0 };
   }
   _decor(props, pierre, r) {
     const g = this.groupe;
@@ -275,7 +296,8 @@ export class Arene {
     }
     if (props.lustre) {
       const l = props.lustre.clone(); l.position.set(0, 9.5, 0); l.scale.setScalar(1.6); g.add(l);
-      l.traverse((o) => { if (o.isMesh && o.material && /lamp/i.test(o.material.name)) { o.material = o.material.clone(); o.material.emissive = new THREE.Color(1, 0.6, 0.3); o.material.emissiveIntensity = 4; } });
+      l.traverse((o) => { if (o.isMesh && o.material && /lamp/i.test(o.material.name)) { if (!MAT_LAMPE.has(o.material)) { const c = o.material.clone(); c.emissive = new THREE.Color(1, 0.6, 0.3); c.emissiveIntensity = 4; MAT_LAMPE.set(o.material, c); } o.material = MAT_LAMPE.get(o.material); } });
+      this.foyers.ajouter({ p: new THREE.Vector3(0, 8.6, 0), couleur: 0xffa060, base: 6, portee: 11, vacille: 0.3 });
     }
     if (props.rochers) {
       const enfants = []; props.rochers.traverse((o) => { if (o.isMesh) enfants.push(o); });
@@ -322,9 +344,13 @@ export class Arene {
   maj(dt, particules, juice) {
     this.temps += dt;
     this.flaques.maj && this.flaques.maj(dt);
+    this.foyers.maj(dt, particules);
+    for (const f of this.follets) {
+      const u = f.userData.follet; u.t += dt;
+      f.position.set(u.x + Math.sin(u.t * 0.37) * 1.6, 2.9 + Math.sin(u.t * 1.3) * 0.3, u.z + Math.cos(u.t * 0.29) * 1.6);
+      f.userData.source.p.copy(f.position);
+    }
     for (const b of this.braseros) {
-      const f = 0.82 + 0.18 * Math.sin(this.temps * 13 + b.x) * Math.sin(this.temps * 7.3 + b.z) + (Math.random() - 0.5) * 0.08;
-      b.l.intensity = b.base * f;
       b.flamme += dt * 26;
       while (b.flamme > 1) {
         b.flamme -= 1;
@@ -358,6 +384,8 @@ export class Arene {
 
   detruire() {
     this.scene.remove(this.groupe);
-    this.groupe.traverse((o) => { if (o.isMesh && o.material && o.material.isNodeMaterial && o.material !== this.solMat) o.material.dispose(); });
+    this.foyers.vider();
+    // on ne libère pas les matériaux : ils sont partagés et réutilisés d'un étage à l'autre (pas de recompilation)
+    for (const r of this.rayons) POOL_RAYONS.push(r.material);
   }
 }

@@ -43,8 +43,10 @@ export class Rendu {
     // autres lumières permanentes, réutilisées par chaque arène (nombre constant = pas de recompilation)
     this.hemi = new THREE.HemisphereLight(0x3a4868, 0x120e0c, 0.42);
     this.contreJour = new THREE.DirectionalLight(0x8aa4e8, 0.8);
-    this.lumieresBraseros = Array.from({ length: 4 }, () => new THREE.PointLight(0xff8a3a, 0, 13, 2));
-    this.scene.add(this.hemi, this.contreJour, this.contreJour.target, ...this.lumieresBraseros);
+    // lot FIXE de lumières de foyers (torches, braseros, bougies…) attribuées aux sources proches de la caméra
+    this.lumieresFoyers = Array.from({ length: 6 }, () => new THREE.PointLight(0xff8a3a, 0, 9, 2));
+    this.lumieresBraseros = this.lumieresFoyers; // compat
+    this.scene.add(this.hemi, this.contreJour, this.contreJour.target, ...this.lumieresFoyers);
     // uniformes de la passe finale (même noms qu'avant pour le reste du jeu)
     this.u = {
       uCA: uniform(0), uRadial: uniform(0), uRadialCentre: uniform(new THREE.Vector2(0.5, 0.5)), uFlash: uniform(0), uImpact: uniform(0),

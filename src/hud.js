@@ -25,7 +25,7 @@ export class Hud {
   }
   montrer(v) { this.el.hud.classList.toggle('visible', v); }
 
-  /** Barre d'action : les deux armes vivantes (Q), puis taille, marteau, trempe, art de l'arme (E), signes (R). */
+  /** Barre d'action : l'arme vivante, puis taille, marteau, trempe, art de l'arme (E), signes (R). */
   construireBarre(j, entrees) {
     const el = this.el.barre;
     el.innerHTML = '';
@@ -33,7 +33,7 @@ export class Hud {
     if (!j) return;
     const T = (k) => (entrees ? entrees.touche(k) : k.toUpperCase());
     const armes = document.createElement('div'); armes.className = 'armes-vivantes';
-    armes.innerHTML = `<div class="arme-v" data-i="0"></div><span class="permut"><span class="k">${T('q')}</span>⇄</span><div class="arme-v" data-i="1"></div>`;
+    armes.innerHTML = `<div class="arme-v" data-i="0"></div>`;
     el.appendChild(armes);
     this.cartesArmes = [...armes.querySelectorAll('.arme-v')];
     const ajouter = (cle, touche, c, id) => {
@@ -52,16 +52,16 @@ export class Hud {
     this.majArmes(j, false);
   }
 
-  /** Cartes des armes vivantes : forme (froide / fusion), arme en main. */
+  /** Carte de l'arme vivante : sa forme (froide / fusion). */
   majArmes(j, eclat = false) {
     if (!this.cartesArmes || !j) return;
     this.cartesArmes.forEach((c, i) => {
-      const a = j.armes[i];
+      const a = i === 0 ? j.armeV : null;
       if (!a) { c.className = 'arme-v vide'; c.innerHTML = '<b>·</b><span>—</span>'; return; }
       const fusion = a.forme === 'fusion';
-      c.className = 'arme-v' + (i === j.iArme ? ' main' : '') + (fusion ? (a.ame.inverse ? ' vapeur' : ' fusion') : '');
+      c.className = 'arme-v main' + (fusion ? (a.ame.inverse ? ' vapeur' : ' fusion') : '');
       c.innerHTML = `<b>${GLYPHES_AME[a.id] || '†'}</b><span>${a.ame.nom}</span><small>${a.def.forme}</small>`;
-      if (eclat && i === j.iArme) gsap.fromTo(c, { scale: 1.25, filter: 'brightness(2.4)' }, { scale: 1, filter: 'brightness(1)', duration: 0.5, ease: 'power3.out' });
+      if (eclat) gsap.fromTo(c, { scale: 1.25, filter: 'brightness(2.4)' }, { scale: 1, filter: 'brightness(1)', duration: 0.5, ease: 'power3.out' });
     });
     // l'art suit l'arme en main
     const e = this.cases && this.cases.e;
@@ -112,7 +112,7 @@ export class Hud {
 
   annonce(texte, style = '') {
     const a = this.el.annonce;
-    a.textContent = texte; a.className = style;
+    a.textContent = texte; a.className = style + (texte.length > 18 && style !== 'petit' ? ' long' : '');
     gsap.killTweensOf(a);
     const long = style === 'boss' ? 2.6 : style === 'grand' ? 1.4 : 0.9;
     gsap.timeline()
@@ -128,7 +128,7 @@ export class Hud {
   aide() {
     const a = this.el.aide;
     const E = this.jeu.entrees;
-    a.innerHTML = `Coup léger<b>Clic G</b><br>Lourd (maintenir)<b>Clic D</b><br>Esquive<b>Espace</b><br>Trempe<b>F</b><br>Verrouiller<b>${E.etiquettes.KeyC || 'C'}</b><br>Permuter l'arme<b>${E.etiquettes.KeyQ || 'Q'}</b><br>Art de l'arme<b>${E.etiquettes.KeyE || 'E'}</b><br>Tracer un signe (maintenir)<b>${E.etiquettes.KeyR || 'R'}</b><br>Inventaire · Rosace · Psautier<b>${E.etiquettes.KeyI || 'I'} · ${E.etiquettes.KeyP || 'P'} · ${E.etiquettes.KeyG || 'G'}</b>`;
+    a.innerHTML = `Coup léger<b>Clic G</b><br>Lourd (maintenir)<b>Clic D</b><br>Esquive<b>Espace</b><br>Trempe<b>F</b><br>Verrouiller<b>${E.etiquettes.KeyC || 'C'}</b><br>Art de l'arme<b>${E.etiquettes.KeyE || 'E'}</b><br>Tracer un signe (maintenir)<b>${E.etiquettes.KeyR || 'R'}</b><br>Inventaire · Rosace · Psautier<b>${E.etiquettes.KeyI || 'I'} · ${E.etiquettes.KeyP || 'P'} · ${E.etiquettes.KeyG || 'G'}</b>`;
     a.classList.add('visible');
     clearTimeout(this._aideT); this._aideT = setTimeout(() => a.classList.remove('visible'), 14000);
   }

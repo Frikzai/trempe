@@ -3,7 +3,7 @@
 // Ramassage automatique au passage ; les monnaies volent vers le joueur.
 import * as THREE from 'three';
 import { matTransparent } from '../rendu/rendu.js';
-import { float, uv, vec4, color, abs, dot, normalView, positionViewDirection } from 'three/tsl';
+import { float, uv, vec4, abs, dot, normalView, positionViewDirection, uniform } from 'three/tsl';
 import { alea } from '../moteur/outils.js';
 import { COULEURS as COULEURS_VITRAIL } from '../rpg/rosace.js';
 
@@ -13,6 +13,7 @@ for (const [k, c] of Object.entries(COULEURS_VITRAIL)) { COULEURS['vitrail-' + k
 const COUL_MONNAIE = { scories: 0xe8d090, braise: 0xff6a20, ferdor: 0xffd060, larme: 0x9ad0ff };
 const NOMS_MONNAIE = { scories: 'Scories', braise: 'Braise vive', ferdor: 'Fer d\'or', larme: 'Larme de la Noyée' };
 const _v = new THREE.Vector3();
+const NOIR = new THREE.Color(0, 0, 0);
 
 export class Butin {
   constructor(jeu) {
@@ -24,18 +25,30 @@ export class Butin {
     this.geoRayon = new THREE.CylinderGeometry(0.05, 0.22, 1, 10, 1, true); this.geoRayon.translate(0, 0.5, 0);
     this.mats = {}; this.matsRayon = {};
   }
+  /**
+   * Un seul matériau pour tous les objets au sol et un seul pour toutes les colonnes de lumière :
+   * la couleur vient de l'objet (userData.teinteButin), donc aucun shader neuf par rareté ou par couleur.
+   */
   _mat(cle, couleur, intens = 3) {
-    if (!this.mats[cle]) this.mats[cle] = new THREE.MeshStandardMaterial({ color: 0x222222, metalness: 1, roughness: 0.25, emissive: new THREE.Color(couleur), emissiveIntensity: intens });
-    return this.mats[cle];
+    if (!this.matObjet) {
+      this.matObjet = new THREE.MeshStandardNodeMaterial({ color: 0x222222, metalness: 1, roughness: 0.25 });
+      this.matObjet.emissiveNode = uniform(new THREE.Color()).onObjectUpdate(({ object }) => object.userData.teinteButin || NOIR);
+    }
+    if (!this.mats[cle]) this.mats[cle] = new THREE.Color(couleur).multiplyScalar(intens);
+    this._teinte = this.mats[cle];
+    return this.matObjet;
   }
   _matRayon(cle, couleur) {
-    if (!this.matsRayon[cle]) {
+    if (!this.matRayon) {
       const m = matTransparent({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
       const f = float(1).sub(uv().y);
-      m.colorNode = vec4(color(new THREE.Color(couleur)).mul(f.mul(f).mul(1.6)).mul(abs(dot(normalView, positionViewDirection)).pow(1.5)), 1);
-      this.matsRayon[cle] = m;
+      const teinte = uniform(new THREE.Color()).onObjectUpdate(({ object }) => object.userData.teinteButin || NOIR);
+      m.colorNode = vec4(teinte.mul(f.mul(f).mul(1.6)).mul(abs(dot(normalView, positionViewDirection)).pow(1.5)), 1);
+      this.matRayon = m;
     }
-    return this.matsRayon[cle];
+    if (!this.matsRayon[cle]) this.matsRayon[cle] = new THREE.Color(couleur);
+    this._teinte = this.matsRayon[cle];
+    return this.matRayon;
   }
 
   /** Lâche une liste de butin (objets, vitraux, pages, reliques, piles de monnaie) depuis une position. */
@@ -52,10 +65,10 @@ export class Butin {
       const special = d.type === 'vitrail' || d.type === 'page' || d.type === 'saint';
       const rarete = d.type === 'vitrail' ? 'vitrail-' + d.couleur : d.type === 'page' ? 'page' : d.type === 'saint' ? 'saint' : d.rarete || 'normal';
       const g = new THREE.Group();
-      const m = new THREE.Mesh(this.geoObjet, this._mat(rarete, COULEURS[rarete], rarete === 'unique' ? 6 : 3));
+      const m = new THREE.Mesh(this.geoObjet, this._mat(rarete, COULEURS[rarete], rarete === 'unique' ? 6 : 3)); m.userData.teinteButin = this._teinte;
       m.castShadow = true; g.add(m);
       if (rarete !== 'normal') {
-        const rayon = new THREE.Mesh(this.geoRayon, this._matRayon(rarete, COULEURS[rarete]));
+        const rayon = new THREE.Mesh(this.geoRayon, this._matRayon(rarete, COULEURS[rarete])); rayon.userData.teinteButin = this._teinte;
         rayon.scale.set(1, rarete === 'unique' || rarete === 'saint' ? 9 : rarete === 'rare' || rarete === 'page' ? 5 : special ? 4 : 2.5, 1);
         g.add(rayon);
       }
@@ -72,7 +85,7 @@ export class Butin {
     }
   }
   _ajouterMonnaie(pos, type, n) {
-    const m = new THREE.Mesh(this.geoPiece, this._mat('m-' + type, COUL_MONNAIE[type], type === 'scories' ? 2 : 5));
+    const m = new THREE.Mesh(this.geoPiece, this._mat('m-' + type, COUL_MONNAIE[type], type === 'scories' ? 2 : 5)); m.userData.teinteButin = this._teinte;
     m.position.copy(pos).setY(1);
     this.jeu.rendu.scene.add(m);
     const a = alea(0, 6.28), v = alea(2, 4);
@@ -82,6 +95,7 @@ export class Butin {
   maj(dt) {
     const J = this.jeu, j = J.joueur, cam = J.rendu.camera;
     const L = this.liste;
+    const placees = [];
     for (let i = L.length - 1; i >= 0; i--) {
       const b = L[i]; b.t += dt;
       if (b.type === 'monnaie') {
@@ -116,7 +130,7 @@ export class Butin {
       _v.copy(b.g.position).setY(b.g.position.y + 0.55).project(cam);
       const visible = _v.z < 1 && Math.abs(_v.x) < 1.1 && Math.abs(_v.y) < 1.1 && b.g.position.distanceTo(cam.position) < 28;
       b.etiquette.style.display = visible ? 'block' : 'none';
-      if (visible) b.etiquette.style.transform = `translate(-50%, -100%) translate(${(_v.x * 0.5 + 0.5) * innerWidth}px, ${(-_v.y * 0.5 + 0.5) * innerHeight}px)`;
+      if (visible) placees.push({ b, x: (_v.x * 0.5 + 0.5) * innerWidth, y: (-_v.y * 0.5 + 0.5) * innerHeight });
       // ramassage
       if (b.sol && j && !j.mort && b.g.position.distanceTo(_v.set(j.pos.x, b.g.position.y, j.pos.z)) < 1.3) {
         const ok = J.ramasser ? J.ramasser(b) : true;
@@ -125,6 +139,21 @@ export class Butin {
           J.rendu.scene.remove(b.g); b.etiquette.remove(); L.splice(i, 1);
         }
       }
+    }
+    // étiquettes : on les empile à l'écran pour qu'elles ne se chevauchent jamais
+    placees.sort((a, b) => b.y - a.y);
+    const posees = [];
+    for (const e of placees) {
+      if (!e.b.largeur) e.b.largeur = e.b.etiquette.offsetWidth || 120;
+      const w = e.b.largeur, h = 24;
+      let y = e.y;
+      for (let essai = 0; essai < 12; essai++) {
+        const gene = posees.find((o) => Math.abs(o.x - e.x) < (o.w + w) / 2 + 4 && Math.abs(o.y - y) < h);
+        if (!gene) break;
+        y = gene.y - h;
+      }
+      posees.push({ x: e.x, y, w });
+      e.b.etiquette.style.transform = `translate(-50%, -100%) translate(${e.x}px, ${y}px)`;
     }
   }
   vider() {

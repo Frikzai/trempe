@@ -29,7 +29,7 @@ export class ArmeVivante {
   _piece(nom, repli) {
     const sq = this.j.sq;
     const g = kit.a(nom) ? sq.construire(nom, true) : repli();
-    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.userData.ar = sq.ar; } });
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.ar = sq.ar; } });
     return g;
   }
   _mesh(def) {
@@ -42,7 +42,7 @@ export class ArmeVivante {
       ? (() => { const gg = new THREE.Group(); const m = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.026, 0.55, 8), sq.lameMat); m.position.y = 0.2; gg.add(m); return gg; })()
       : sq.construire(nom, true);
     if (echelle) g.scale.set(...echelle);
-    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.userData.ar = sq.ar; } });
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.ar = sq.ar; } });
     return g;
   }
 
@@ -81,7 +81,7 @@ export class ArmeVivante {
         p.objet.visible = false;
         const g = sq.construire('gantelet_forge');
         if (p.objet.scale.x < 0) g.scale.x = -1;
-        g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.userData.ar = sq.ar; } });
+        g.traverse((o) => { if (o.isMesh) { o.castShadow = o.receiveShadow = true; o.userData.ar = sq.ar; } });
         p.joint.add(g); this.forges.push({ g, p });
       }
     } else if (!poings && this.forges) {

@@ -1,4 +1,4 @@
-// Le personnage persistant : niveau, expérience, équipement (deux armes vivantes), sac, monnaies,
+// Le personnage persistant : niveau, expérience, équipement (une arme vivante), sac, monnaies,
 // Rosace (vitraux sertis, relique de l'oculus), signes appris (psautier), points de passage.
 // La mort coûte l'expédition (et un peu d'expérience), jamais le personnage.
 import { calculerStats } from './catalogue.js';
@@ -10,8 +10,8 @@ const CLE_V1 = 'trempe.perso.v1';
 export const NIVEAU_MAX = 70;
 export const XP_NIVEAU = (n) => Math.round(55 * Math.pow(n, 2.05));
 export const TAILLE_SAC = 40;
-export const SLOTS = ['arme', 'arme2', 'heaume', 'spalieres', 'cuirasse', 'gantelets', 'jambieres', 'anneau1', 'anneau2', 'amulette'];
-const accepte = (slot, emp) => (slot === 'anneau1' || slot === 'anneau2' ? emp === 'anneau' : slot === 'arme2' ? emp === 'arme' : slot === emp);
+export const SLOTS = ['arme', 'heaume', 'spalieres', 'cuirasse', 'gantelets', 'jambieres', 'anneau1', 'anneau2', 'amulette'];
+const accepte = (slot, emp) => (slot === 'anneau1' || slot === 'anneau2' ? emp === 'anneau' : slot === emp);
 export const SIGNES_DEPART = ['trait', 'cercle'];
 
 /** Deux pétales déjà sertis (Braise et Ondine) : les colonnes de lumière se voient dès la première arène. */
@@ -34,9 +34,9 @@ export class Personnage {
   defaut() {
     const equipement = {}; for (const s of SLOTS) equipement[s] = null;
     equipement.arme = armeDeBase('lame_braise');
-    equipement.arme2 = armeDeBase('fleau_cloche');
+    const fleau = armeDeBase('fleau_cloche');
     return {
-      version: 2, niveau: 1, xp: 0, equipement, sac: [], monnaies: { scories: 0, braise: 2, ferdor: 0, larme: 0 },
+      version: 2, niveau: 1, xp: 0, equipement, sac: fleau ? [fleau] : [], monnaies: { scories: 0, braise: 2, ferdor: 0, larme: 0 },
       rosace: rosaceDeDepart(), vitraux: [tirerEclatVitrail(1, { couleur: 'or' })], saints: [],
       signes: [...SIGNES_DEPART],
       waypoint: 1, record: 0, morts: 0, descentes: 0, victoires: 0, tempsJeu: 0, tutoriel: true,
@@ -52,6 +52,9 @@ export class Personnage {
     this.d = d && d.version === 2 ? Object.assign(def, d) : def;
     this.d.reglages = Object.assign(def.reglages, this.d.reglages || {});
     for (const s of SLOTS) if (!(s in this.d.equipement)) this.d.equipement[s] = null;
+    // une seule arme jouée : l'ancienne seconde arme retourne au sac (quitte à dépasser sa taille)
+    if (this.d.equipement.arme2) { this.d.sac.push(this.d.equipement.arme2); }
+    delete this.d.equipement.arme2;
     try { this.d.rosace = nettoyerRosace(this.d.rosace); } catch { this.d.rosace = etatVide(); }
     if (!Array.isArray(this.d.vitraux)) this.d.vitraux = [];
     if (!Array.isArray(this.d.saints)) this.d.saints = [];
@@ -70,7 +73,8 @@ export class Personnage {
     for (const k of ['niveau', 'xp', 'sac', 'monnaies', 'waypoint', 'record', 'morts', 'descentes', 'victoires', 'tempsJeu', 'reglages']) if (v1[k] !== undefined) d[k] = v1[k];
     d.tutoriel = false;
     d.equipement = { ...def.equipement, ...(v1.equipement || {}) };
-    if (!d.equipement.arme2) d.equipement.arme2 = def.equipement.arme2;
+    delete d.equipement.arme2;
+    if (def.sac.length) d.sac = [...(d.sac || []), ...def.sac];
     // remboursement : un éclat de vitrail par niveau passé (arbre), plus un par gemme possédée, et une relique à partir du niveau 10
     const nGemmes = (v1.reserveGemmes || []).length + Object.values(v1.barre || {}).reduce((n, e) => n + (e && e.gemme ? 1 : 0) + ((e && e.supports) || []).length, 0);
     const n = Math.min(30, Math.max(0, (v1.niveau || 1) - 1) + Math.max(0, nGemmes - 3));
@@ -100,6 +104,13 @@ export class Personnage {
     return gagnes;
   }
 
+  /** Mort en expédition : on garde tout le butin, on perd 10 % de l'expérience du niveau en cours (jamais un niveau). */
+  penaliteMort() {
+    this.d.morts = (this.d.morts || 0) + 1;
+    this.d.xp = Math.max(0, this.d.xp - Math.round(this.xpProchain * 0.1));
+    this._stats = null;
+  }
+
   // ---------------------------------------------------------- objets
   ajouterObjet(obj) { if (this.d.sac.length >= TAILLE_SAC) return false; this.d.sac.push(obj); return true; }
   equiper(obj, slotVoulu = null) {
@@ -115,9 +126,8 @@ export class Personnage {
   }
   retirerEquipement(slot) {
     const o = this.d.equipement[slot]; if (!o || this.d.sac.length >= TAILLE_SAC) return false;
-    if (slot === 'arme' && !this.d.equipement.arme2) return false; // il faut toujours une arme en main
+    if (slot === 'arme') return false; // il faut toujours une arme en main : on en équipe une autre à la place
     this.d.equipement[slot] = null;
-    if (slot === 'arme') { this.d.equipement.arme = this.d.equipement.arme2; this.d.equipement.arme2 = null; }
     this.d.sac.push(o); this._stats = null; this.sauver(); return true;
   }
   jeter(obj) {
@@ -158,17 +168,14 @@ export class Personnage {
   stats() {
     if (this._stats) return this._stats;
     const sources = [modsRosace(this.d.rosace, this.d.niveau)];
-    for (const s of SLOTS) if (this.d.equipement[s] && s !== 'arme2') sources.push(modsObjet(this.d.equipement[s]));
-    // la seconde arme ne prête que ses implicites (ses affixes dorment tant qu'elle n'est pas en main)
-    const a2 = this.d.equipement.arme2;
-    if (a2) sources.push((a2.implicites || []).map((m) => ({ stat: m.stat, valeur: m.valeur * 0.5 })));
+    for (const s of SLOTS) if (this.d.equipement[s]) sources.push(modsObjet(this.d.equipement[s]));
     const arme = this.d.equipement.arme ? armeDe(this.d.equipement.arme) : null;
     this._stats = calculerStats(this.d.niveau, sources, arme);
     return this._stats;
   }
   regles() {
     const r = new Set(regleRosace(this.d.rosace));
-    for (const s of SLOTS) { const o = this.d.equipement[s]; if (o && o.regles && s !== 'arme2') for (const x of o.regles) r.add(x); }
+    for (const s of SLOTS) { const o = this.d.equipement[s]; if (o && o.regles) for (const x of o.regles) r.add(x); }
     return r;
   }
   invalider() { this._stats = null; }

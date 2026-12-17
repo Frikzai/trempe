@@ -108,8 +108,7 @@ const SILHOUETTE = `
 const POSITIONS = {
   heaume: [134, 10, 72, 72],
   amulette: [216, 42, 42, 42],
-  arme: [10, 70, 64, 132],
-  arme2: [10, 212, 64, 124],
+  arme: [10, 96, 64, 168],
   spalieres: [266, 96, 64, 64],
   cuirasse: [134, 104, 72, 112],
   anneau1: [84, 154, 42, 42],

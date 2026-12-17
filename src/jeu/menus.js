@@ -14,7 +14,6 @@ const AIDE = `
     <tr><td>Caméra</td><td>souris</td><td>stick droit</td></tr>
     <tr><td>Taille · Marteau (maintenir = charger)</td><td>clic G · clic D</td><td>X · Y</td></tr>
     <tr><td>Trempe</td><td>F</td><td>B</td></tr>
-    <tr><td>Permuter l'arme (en plein combo = relais foudroyant)</td><td>Q (A en AZERTY)</td><td>RT</td></tr>
     <tr><td>Art de l'arme</td><td>E</td><td>RB</td></tr>
     <tr><td>Tracer un signe (maintenir, dessiner, relâcher)</td><td>R + souris</td><td>LB + stick droit</td></tr>
     <tr><td>Esquive (au dernier moment = contre-coup)</td><td>Espace / Maj</td><td>A / ✕</td></tr>
@@ -94,11 +93,14 @@ export class Menus {
     document.body.classList.add('transition');
     J.perso.d.descentes++; J.perso.sauver();
     await J.partie.nouvelle(opts);
+    // deux images rendues sous le voile : les derniers shaders de la partie se compilent hors du jeu
+    for (let i = 0; i < 2; i++) { J.rendu.rendre(1 / 60, J.juice); await new Promise((r) => setTimeout(r, 16)); }
     document.body.classList.remove('transition');
     J.hud.montrer(true);
     J.entrees.actif = true;
     J.entrees.verrouiller();
-    if (J.perso.d.descentes <= 2) J.hud.aide && J.hud.aide();
+    // l'aide des touches à chaque nouvelle version des commandes, et pour les deux premières descentes
+    if (J.perso.d.descentes <= 2 || J.perso.d.aideVue !== 3) { J.hud.aide && J.hud.aide(); J.perso.d.aideVue = 3; J.perso.sauver(); }
   }
 
   // ------------------------------------------------------------------ panneaux (inventaire / Rosace / Psautier)

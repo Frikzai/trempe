@@ -157,6 +157,18 @@
       "gltf": "assets/props/rock_moss_set_01/rock_moss_set_01_1k.gltf",
       "hauteur_m": 1.77,
       "description": "Lot de 6 rochers érodés (légère mousse verte, terre), 6 meshes séparés étalés sur ~8 x 7 m, pour gravats/éboulis. Hauteur = plus gros bloc. Textures diff/nor/rough (pas d'ARM)."
+    },
+    "caisse": {
+      "id": "wooden_crate_02",
+      "gltf": "assets/props/wooden_crate_02/wooden_crate_02_1k.gltf",
+      "hauteur_m": 0.46,
+      "description": "Caisse en bois ancienne (Poly Haven, CC0)."
+    },
+    "bouclier": {
+      "id": "kite_shield",
+      "gltf": "assets/props/kite_shield/kite_shield_1k.gltf",
+      "hauteur_m": 1.39,
+      "description": "Bouclier en amande (Poly Haven, CC0)."
     }
   }
 }

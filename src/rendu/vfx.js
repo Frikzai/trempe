@@ -215,8 +215,10 @@ function canvasBrulure() {
 export class Marques {
   constructor() {
     this.N = 1024; this.taille = 52;
-    const mk = () => { const c = document.createElement('canvas'); c.width = c.height = this.N; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, this.N, this.N); return { c, x }; };
-    this.suie = mk(); this.lueur = mk();
+    const mk = (N) => { const c = document.createElement('canvas'); c.width = c.height = N; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, N, N); return { c, x }; };
+    // suie fine (fissures nettes) ; lueur en demi-définition (elle est floue de toute façon) : 4× moins d'octets à envoyer
+    this.suie = mk(this.N); this.lueur = mk(this.N / 2);
+    this.tLueur = 0; this.tEnvoiSuie = 0; this.suieSale = false;
     // halos colorés de la Rosace (basse définition, couleur linéaire)
     { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256); this.rosace = { c, x }; }
     this.texRosace = new THREE.CanvasTexture(this.rosace.c); this.texRosace.colorSpace = THREE.NoColorSpace; this.texRosace.wrapS = this.texRosace.wrapT = THREE.ClampToEdgeWrapping;
@@ -229,16 +231,17 @@ export class Marques {
     this.actives = []; this.n = 0; this.salie = false;
     partage.marques = this;
   }
-  _px(x, z) { return [(x - this.boite.x) / this.boite.z * this.N, (1 - (z - this.boite.y) / this.boite.w) * this.N]; }
+  _px(x, z, N = this.N) { return [(x - this.boite.x) / this.boite.z * N, (1 - (z - this.boite.y) / this.boite.w) * N]; }
   _dessiner(ctx, img, x, z, taille, rot, alpha, mode = 'source-over') {
-    const [px, py] = this._px(x, z); const s = taille / this.taille * this.N;
+    const N = ctx.canvas.width;
+    const [px, py] = this._px(x, z, N); const s = taille / this.taille * N;
     ctx.save(); ctx.globalAlpha = alpha; ctx.globalCompositeOperation = mode; ctx.translate(px, py); ctx.rotate(rot); ctx.drawImage(img, -s / 2, -s / 2, s, s); ctx.restore();
   }
   fissure(pos, taille = 3, chaleur = 1, duree = 4) {
     const motif = this.motifs[this.n++ % 3], rot = Math.random() * 6.28;
     this._dessiner(this.suie.x, this.brulure, pos.x, pos.z, taille * 0.9, Math.random() * 6.28, 0.7, 'lighter');
     this._dessiner(this.suie.x, motif, pos.x, pos.z, taille, rot, 0.35, 'lighter');
-    this.texSuie.needsUpdate = true;
+    this.suieSale = true; // envoi groupé dans maj()
     this.actives.push({ x: pos.x, z: pos.z, taille, rot, motif, t: 0, duree, chaleur });
     if (this.actives.length > 28) this.actives.shift();
     this.couleur.value.copy(corpsNoir(1200 + chaleur * 2200));
@@ -246,14 +249,18 @@ export class Marques {
   maj(dt) {
     // la suie s'estompe lentement (≈ 2 minutes)
     this.tSuie = (this.tSuie || 0) + dt;
-    if (this.tSuie > 1.5) { this.tSuie = 0; const x = this.suie.x; x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.025; x.fillStyle = '#000'; x.fillRect(0, 0, this.N, this.N); x.globalAlpha = 1; this.texSuie.needsUpdate = true; }
+    if (this.tSuie > 4) { this.tSuie = 0; const x = this.suie.x; x.globalCompositeOperation = 'source-over'; x.globalAlpha = 0.065; x.fillStyle = '#000'; x.fillRect(0, 0, this.N, this.N); x.globalAlpha = 1; this.suieSale = true; }
+    // la suie part vers la carte graphique au plus 8 fois par seconde (une image = 4 Mo)
+    this.tEnvoiSuie += dt;
+    if (this.suieSale && this.tEnvoiSuie > 0.12) { this.tEnvoiSuie = 0; this.suieSale = false; this.texSuie.needsUpdate = true; }
+    for (const m of this.actives) m.t += dt;
     if (!this.actives.length && !this.salie) return;
-    // fissures incandescentes : une mise à jour toutes les deux images suffit
-    this.impair = !this.impair; if (this.impair && this.actives.length) { for (const m of this.actives) m.t += dt; return; }
-    const x = this.lueur.x;
-    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, this.N, this.N);
+    // fissures incandescentes : 15 mises à jour par seconde suffisent
+    this.tLueur += dt; if (this.tLueur < 1 / 15) return; this.tLueur = 0;
+    const x = this.lueur.x, NL = this.lueur.c.width;
+    x.globalCompositeOperation = 'source-over'; x.globalAlpha = 1; x.fillStyle = '#000'; x.fillRect(0, 0, NL, NL);
     for (let i = this.actives.length - 1; i >= 0; i--) {
-      const m = this.actives[i]; m.t += dt;
+      const m = this.actives[i];
       const k = Math.max(0, 1 - m.t / m.duree) * m.chaleur;
       if (k <= 0) { this.actives.splice(i, 1); continue; }
       this._dessiner(x, m.motif, m.x, m.z, m.taille, m.rot, Math.min(1, k * k), 'lighter');
@@ -262,7 +269,7 @@ export class Marques {
     this.salie = this.actives.length > 0;
   }
   vider() {
-    for (const c of [this.suie, this.lueur]) { c.x.globalCompositeOperation = 'source-over'; c.x.globalAlpha = 1; c.x.fillStyle = '#000'; c.x.fillRect(0, 0, this.N, this.N); }
+    for (const c of [this.suie, this.lueur]) { c.x.globalCompositeOperation = 'source-over'; c.x.globalAlpha = 1; c.x.fillStyle = '#000'; c.x.fillRect(0, 0, c.c.width, c.c.width); }
     this.texSuie.needsUpdate = this.texLueur.needsUpdate = true; this.actives = []; this.salie = false;
   }
 }

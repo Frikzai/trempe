@@ -2,7 +2,7 @@
 // effondrement du plancher et chute jusqu'à l'étage suivant, sans chargement.
 import * as THREE from 'three';
 import { matTransparent } from '../rendu/rendu.js';
-import { float, uv, vec4, color, abs, dot, normalView, positionViewDirection } from 'three/tsl';
+import { float, uv, vec2, vec4, abs, dot, normalView, positionViewDirection, uniform, texture } from 'three/tsl';
 import { Arene, STRATES } from '../monde/arene.js';
 import { Joueur } from '../acteurs/joueur.js';
 import { Ennemi } from '../acteurs/ennemi.js';
@@ -28,6 +28,45 @@ import { creerBoss } from '../acteurs/boss.js';
 const COUT = { creux: 2, noye: 1.4, heron: 3, thurifere: 3, rempart: 4 };
 const DEBLOCAGE = [[1, 'creux'], [2, 'rempart'], [3, 'heron'], [4, 'thurifere'], [6, 'noye']];
 export const BRASSES_PAR_STRATE = 5;
+
+// Sceaux : matériaux et géométries communs à tous les sceaux (teinte et carte par objet : aucun shader neuf par type)
+const ZERO2 = new THREE.Vector2();
+const ETIQUETTES = new Map(); // étiquettes de sceau : un matériau par texte, réutilisé
+let _atlasSceaux = null;
+/** Les glyphes de tous les sceaux dans une seule texture (4 × 2 cases de 256 px). */
+function atlasSceaux() {
+  if (_atlasSceaux) return _atlasSceaux;
+  const c = document.createElement('canvas'); c.width = 1024; c.height = 512; const x = c.getContext('2d');
+  Object.values(SCEAUX).forEach((info, i) => {
+    x.save(); x.translate((i % 4) * 256 + 128, Math.floor(i / 4) * 256 + 128);
+    x.strokeStyle = '#fff'; x.fillStyle = '#fff';
+    x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 118, 0, 7); x.stroke();
+    x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 100, 0, 7); x.stroke();
+    for (let k = 0; k < 24; k++) { x.save(); x.rotate(k / 24 * Math.PI * 2); x.fillRect(-1.5, -118, 3, k % 2 ? 10 : 18); x.restore(); }
+    x.font = '700 92px "Cormorant Garamond", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(info.glyphe, 0, 6);
+    x.restore();
+  });
+  _atlasSceaux = new THREE.CanvasTexture(c);
+  return _atlasSceaux;
+}
+const celluleSceau = (type) => { const i = Object.keys(SCEAUX).indexOf(type); return new THREE.Vector2((i % 4) * 0.25, i < 4 ? 0.5 : 0); };
+const GEO_SCEAU = { disque: new THREE.CircleGeometry(1.1, 48), colonne: new THREE.CylinderGeometry(0.9, 1.1, 6, 32, 1, true) };
+let _matsSceau = null;
+const BLANC = new THREE.Color(1, 1, 1);
+export function materiauxSceau() {
+  if (_matsSceau) return _matsSceau;
+  const teinte = uniform(new THREE.Color()).onObjectUpdate(({ object }) => object.userData.teinteSceau || BLANC);
+  const cellule = uniform(new THREE.Vector2()).onObjectUpdate(({ object }) => object.userData.celluleSceau || ZERO2);
+  const disque = matTransparent({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+  const carte = texture(atlasSceaux(), uv().mul(vec2(0.25, 0.5)).add(cellule));
+  disque.colorNode = vec4(carte.rgb.mul(teinte), carte.a);
+  const colonne = matTransparent({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
+  const fondu = float(1).sub(uv().y);
+  colonne.colorNode = vec4(teinte.mul(fondu.mul(fondu).mul(0.9)).mul(abs(dot(normalView, positionViewDirection)).pow(2.0)), 1);
+  _matsSceau = { disque, colonne };
+  return _matsSceau;
+}
 export const NB_STRATES = 5;
 
 const _v = new THREE.Vector3();
@@ -289,15 +328,14 @@ export class Partie {
     const J = this.jeu;
     const info = SCEAUX[type];
     const g = new THREE.Group(); g.position.copy(p);
-    const tex = this._textureSceau(info);
-    const disque = new THREE.Mesh(new THREE.CircleGeometry(1.1, 48), matTransparent({ map: tex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, color: new THREE.Color(info.couleur).multiplyScalar(3) }));
+    const M = materiauxSceau();
+    const disque = new THREE.Mesh(GEO_SCEAU.disque, M.disque);
+    disque.userData.celluleSceau = celluleSceau(type); disque.userData.teinteSceau = new THREE.Color(info.couleur).multiplyScalar(3);
     disque.rotation.x = -Math.PI / 2; disque.position.y = 0.02; disque.layers.set(COUCHE_SANS_REFLET);
     g.add(disque);
     const l = { intensity: 0 }; // pas de lumière ponctuelle (nombre de lumières constant)
-    const matCol = matTransparent({ transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, fog: false });
-    const fondu = float(1).sub(uv().y); // de bas en haut
-    matCol.colorNode = vec4(color(new THREE.Color(info.couleur)).mul(fondu.mul(fondu).mul(0.9)).mul(abs(dot(normalView, positionViewDirection)).pow(2.0)), 1);
-    const colonne = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 6, 32, 1, true), matCol);
+    const colonne = new THREE.Mesh(GEO_SCEAU.colonne, M.colonne);
+    colonne.userData.teinteSceau = new THREE.Color(info.couleur);
     colonne.position.y = 3; g.add(colonne);
     // étiquette flottante
     const etiquette = this._etiquette(info.nom);
@@ -305,21 +343,13 @@ export class Partie {
     J.rendu.scene.add(g);
     return { g, type, p, disque, l, t: Math.random() * 6 };
   }
-  _textureSceau(info) {
-    const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
-    x.translate(128, 128); x.strokeStyle = '#fff'; x.fillStyle = '#fff';
-    x.lineWidth = 5; x.beginPath(); x.arc(0, 0, 118, 0, 7); x.stroke();
-    x.lineWidth = 2; x.beginPath(); x.arc(0, 0, 100, 0, 7); x.stroke();
-    for (let i = 0; i < 24; i++) { x.save(); x.rotate(i / 24 * Math.PI * 2); x.fillRect(-1.5, -118, 3, i % 2 ? 10 : 18); x.restore(); }
-    x.font = '700 92px "Cormorant Garamond", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-    x.fillText(info.glyphe, 0, 6);
-    const t = new THREE.CanvasTexture(c); return t;
-  }
   _etiquette(txt) {
+    if (ETIQUETTES.has(txt)) { const s = new THREE.Sprite(ETIQUETTES.get(txt)); s.scale.set(2.6, 0.49, 1); s.layers.set(COUCHE_SANS_REFLET); return s; }
     const c = document.createElement('canvas'); c.width = 512; c.height = 96; const x = c.getContext('2d');
     x.font = '600 50px "Cormorant Garamond", Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
     x.shadowColor = 'rgba(0,0,0,.9)'; x.shadowBlur = 12; x.fillStyle = '#f2e6d0'; x.fillText(txt, 256, 50);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
+    const matE = new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }); ETIQUETTES.set(txt, matE);
+    const s = new THREE.Sprite(matE);
     s.scale.set(2.6, 0.49, 1); s.layers.set(COUCHE_SANS_REFLET);
     return s;
   }

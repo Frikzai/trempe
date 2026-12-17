@@ -36,7 +36,6 @@ Le jeu est muet : tout le ressenti passe par l'image (et les vibrations si tu jo
 | Caméra | souris | stick droit |
 | Taille · Marteau (maintenir = charger) | clic gauche · clic droit | X · Y |
 | Trempe | F | B |
-| Permuter l'arme | A (Q en QWERTY) | RT |
 | Art de l'arme | E | RB |
 | Tracer un signe : maintenir, dessiner avec la souris, relâcher | R | LB + stick droit |
 | Esquive (au dernier moment = **contre-coup**) | Espace ou Maj | A / ✕ |
@@ -58,7 +57,7 @@ Le jeu est muet : tout le ressenti passe par l'image (et les vibrations si tu jo
 
 - **Personnage persistant** : niveau, équipement, Rosace et signes sont sauvegardés dans le navigateur. Mourir coûte l'expédition et un peu d'expérience, pas ton butin. Une ancienne sauvegarde (gemmes et arbre) est convertie : niveau et objets gardés, gemmes et arbre remboursés en éclats de vitrail.
 - **Butin** : objets normaux, magiques, rares et uniques, avec affixes aléatoires. Ils se ramassent en marchant dessus. L'arme et le heaume changent l'apparence de ton armure.
-- **Armes vivantes** : tu portes deux armes (Q pour permuter). À 60 de chaleur l'arme entre en **fusion** : elle change de forme, de coups et d'effet. La Lance-Marée fait l'inverse, elle frappe fort à froid. E lance l'art propre à l'arme.
+- **Armes vivantes** : tu joues l'arme que tu équipes (change-la dans l'inventaire, I). À 60 de chaleur l'arme entre en **fusion** : elle change de forme, de coups et d'effet. La Lance-Marée fait l'inverse, elle frappe fort à froid. E lance l'art propre à l'arme.
 - **Signes de braise** (R, Psautier en G) : maintiens R, le temps ralentit, dessine le signe avec la souris, relâche. Les signes s'apprennent avec les pages de psautier trouvées en butin.
 - **La Rosace** (P) : sertis les éclats de vitrail trouvés en butin. Chaque pétale devient une colonne de lumière colorée dans l'arène : tiens-toi dans son halo pour en recevoir le pouvoir. La relique d'un saint, au centre, change une règle du jeu.
 - **Monnaies** : dans l'inventaire, clique une monnaie puis un objet pour l'améliorer. Maj + clic fond un objet en scories.

@@ -64,7 +64,16 @@ function repeter(t, rx, ry) {
 export function texturesPretes() { return new Promise((res) => { const v = () => (copiesEnAttente.size ? setTimeout(v, 50) : res()); v(); }); }
 
 /** Jeu de cartes PBR pour une entrée du manifest, ou procédural si absente. */
+const CACHE_PBR = new Map();
+/** Jeu de textures PBR répétées ; mis en cache par (nom, répétition) : pas de nouvel envoi à la carte graphique à chaque étage. */
 export function jeuPBR(nom, repeat = [1, 1]) {
+  const cle = nom + ':' + repeat.join('x');
+  if (CACHE_PBR.has(cle)) return CACHE_PBR.get(cle);
+  const j = jeuPBRNeuf(nom, repeat);
+  if (manifest && manifest.textures && manifest.textures[nom]) CACHE_PBR.set(cle, j);
+  return j;
+}
+function jeuPBRNeuf(nom, repeat) {
   const e = manifest && manifest.textures && manifest.textures[nom];
   if (e) {
     const j = { map: repeter(tex(e.diff, true), ...repeat), normalMap: repeter(tex(e.nor, false), ...repeat), roughnessMap: null, aoMap: null, metalnessMap: null, taille: e.taille_m || [2, 2] };
@@ -238,8 +247,8 @@ const gouttes = Fn(([p0, t0]) => {
  * Sol de cathédrale : pierre scannée + humidité + flaques (masque partagé avec le gameplay) + gouttes.
  * Les réflexions viennent de la passe SSR (rugosité très basse dans les flaques).
  */
-export function materiauSol(rendu, masqueFlaques, repeat = [10, 10]) {
-  const j = jeuPBR('sol', repeat);
+export function materiauSol(rendu, masqueFlaques, repeat = [10, 10], nomTex = 'sol') {
+  const j = jeuPBR(nomTex, repeat);
   const u = { uEau: uniform(0), uTeinte: uniform(new THREE.Color(0.56, 0.545, 0.53)) };
   const m = new THREE.MeshStandardNodeMaterial({ map: j.map, normalMap: j.normalMap, roughnessMap: j.roughnessMap, aoMap: j.aoMap, roughness: 1, metalness: 0, normalScale: new THREE.Vector2(1.1, 1.1) });
   m.userData.u = u;
