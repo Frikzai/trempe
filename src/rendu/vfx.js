@@ -223,7 +223,8 @@ export class Marques {
     { const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d'); x.fillStyle = '#000'; x.fillRect(0, 0, 256, 256); this.rosace = { c, x }; }
     this.texRosace = new THREE.CanvasTexture(this.rosace.c); this.texRosace.colorSpace = THREE.NoColorSpace; this.texRosace.wrapS = this.texRosace.wrapT = THREE.ClampToEdgeWrapping;
     this.texSuie = new THREE.CanvasTexture(this.suie.c); this.texLueur = new THREE.CanvasTexture(this.lueur.c);
-    for (const t of [this.texSuie, this.texLueur]) { t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; }
+    // textures repeintes en jeu : sans mipmaps (sinon chaque envoi régénère toute la pyramide sur la carte graphique)
+    for (const t of [this.texSuie, this.texLueur, this.texRosace]) { t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.magFilter = THREE.LinearFilter; }
     this.boite = new THREE.Vector4(-this.taille / 2, -this.taille / 2, this.taille, this.taille);
     this.couleur = uniform(new THREE.Color(1, 0.4, 0.1));
     this.motifs = [canvasFissures(3), canvasFissures(17), canvasFissures(41)];

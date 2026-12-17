@@ -4,7 +4,7 @@ import gsap from 'gsap';
 import { corpsNoir, chaleurVersKelvin } from './moteur/outils.js';
 import { INFOS_COMPETENCES as COMPETENCES, ART_VERS_COMPETENCE } from './rpg/contexte.js';
 import { AMES, ARTS } from './combat/ames.js';
-import { SIGNES, ORDRE_SIGNES, cheminSVG } from './magie/signes.js';
+import { SORTS, GESTES, EMPLACEMENTS_BARRE } from './magie/livre.js';
 import { COULEURS as COULEURS_VITRAIL } from './rpg/rosace.js';
 
 const GLYPHES_AME = { braise: '†', fleau: '♁', faux: '☾', maree: '♆', poings: '✊', fendoir: '⚒' };
@@ -25,7 +25,7 @@ export class Hud {
   }
   montrer(v) { this.el.hud.classList.toggle('visible', v); }
 
-  /** Barre d'action : l'arme vivante, puis taille, marteau, trempe, art de l'arme (E), signes (R). */
+  /** Barre d'action : l'arme vivante, puis les 10 boutons de la barre d'actions (gestes et sorts). */
   construireBarre(j, entrees) {
     const el = this.el.barre;
     el.innerHTML = '';
@@ -36,19 +36,14 @@ export class Hud {
     armes.innerHTML = `<div class="arme-v" data-i="0"></div>`;
     el.appendChild(armes);
     this.cartesArmes = [...armes.querySelectorAll('.arme-v')];
-    const ajouter = (cle, touche, c, id) => {
-      const d = document.createElement('div'); d.className = 'comp';
-      d.style.setProperty('--c', c.couleur);
-      d.innerHTML = `<span class="k">${touche}</span><b>${c.glyphe}</b>${c.cout ? `<span class="cout">${c.cout}</span>` : ''}<i class="rch"></i><em>${c.nom}</em>`;
-      d.title = c.desc || c.nom;
+    // une case par bouton de la barre d'actions : ce qu'il porte (geste ou sort), sa touche, son coût, sa recharge
+    for (const cle of EMPLACEMENTS_BARRE) {
+      const action = entrees ? entrees.barre[cle] : null;
+      const d = document.createElement('div'); d.className = 'comp' + (action ? '' : ' vide') + (action && action.startsWith('sort:') ? ' sort' : '');
+      d.innerHTML = `<span class="k">${T(cle)}</span><b></b><span class="cout"></span><i class="rch"></i><em></em>`;
       el.appendChild(d);
-      this.cases[cle] = { d, rch: d.querySelector('.rch'), c, id, b: d.querySelector('b'), em: d.querySelector('em'), cout: d.querySelector('.cout') };
-    };
-    ajouter('g', T('g'), { nom: 'Taille', glyphe: '⟋', couleur: '#ffb070' }, 'taille');
-    ajouter('d', T('d'), { nom: 'Marteau', glyphe: '⤓', couleur: '#ff8a3a' }, 'marteau');
-    ajouter('f', T('f'), COMPETENCES.trempe, 'trempe');
-    ajouter('e', T('e'), COMPETENCES.ancre, 'art');
-    ajouter('r', T('r'), { nom: 'Signes', glyphe: '✎', couleur: '#ffd27a', desc: 'Maintiens et trace un signe avec la lame' }, 'signe');
+      this.cases[cle] = { d, rch: d.querySelector('.rch'), action, c: null, id: null, b: d.querySelector('b'), em: d.querySelector('em'), cout: d.querySelector('.cout') };
+    }
     this.majArmes(j, false);
   }
 
@@ -63,29 +58,25 @@ export class Hud {
       c.innerHTML = `<b>${GLYPHES_AME[a.id] || '†'}</b><span>${a.ame.nom}</span><small>${a.def.forme}</small>`;
       if (eclat) gsap.fromTo(c, { scale: 1.25, filter: 'brightness(2.4)' }, { scale: 1, filter: 'brightness(1)', duration: 0.5, ease: 'power3.out' });
     });
-    // l'art suit l'arme en main
-    const e = this.cases && this.cases.e;
-    if (e) {
-      const art = j.armeV.ame.art, info = COMPETENCES[ART_VERS_COMPETENCE[art]] || COMPETENCES.cri;
-      const nom = (ARTS[art] && ARTS[art].nom) || info.nom;
-      e.c = { ...info, nom }; e.id = ART_VERS_COMPETENCE[art];
-      e.b.textContent = art === 'harpon' ? COMPETENCES.harpon.glyphe : info.glyphe; e.em.textContent = nom;
-      e.d.style.setProperty('--c', art === 'harpon' ? COMPETENCES.harpon.couleur : info.couleur);
-      if (e.cout) e.cout.textContent = info.cout || '';
-      e.d.title = (ARTS[art] && ARTS[art].desc) || info.desc;
+    // chaque case affiche l'action de son bouton (l'art suit l'arme en main)
+    for (const k in this.cases || {}) {
+      const cs = this.cases[k], a = cs.action;
+      let c = null, id = null, cle = null;
+      if (!a) { cs.b.textContent = ''; cs.em.textContent = ''; cs.cout.textContent = ''; cs.c = null; continue; }
+      if (a === 'art') {
+        const art = j.armeV.ame.art, info = COMPETENCES[ART_VERS_COMPETENCE[art]] || COMPETENCES.cri;
+        c = { ...info, nom: (ARTS[art] && ARTS[art].nom) || info.nom, desc: (ARTS[art] && ARTS[art].desc) || info.desc };
+        if (art === 'harpon') { c.glyphe = COMPETENCES.harpon.glyphe; c.couleur = COMPETENCES.harpon.couleur; }
+        id = ART_VERS_COMPETENCE[art]; cle = id;
+      } else if (a === 'trempe') { c = COMPETENCES.trempe; id = cle = 'trempe'; }
+      else if (GESTES[a]) { c = { ...GESTES[a], cout: 0 }; id = cle = a; }
+      else if (a.startsWith('sort:')) { const s = SORTS[a.slice(5)]; if (s) { c = { ...s, cout: s.ultime ? s.min : s.cout }; id = s.id; cle = 'sort:' + s.id; } }
+      cs.c = c; cs.id = id; cs.cleRecharge = cle;
+      if (!c) continue;
+      cs.d.style.setProperty('--c', c.couleur); cs.b.textContent = c.glyphe; cs.em.textContent = c.nom; cs.cout.textContent = c.cout || '';
+      cs.d.title = c.desc || c.nom;
+      cs.d.classList.toggle('ultime', !!c.ultime);
     }
-    const r = this.cases && this.cases.r;
-    if (r) r.em.textContent = `Signes · ${j.grimoire.appris.size}/7`;
-  }
-
-  /** Pendant le tracé : rappel des signes appris (forme, sort, coût). */
-  grimoire(actif, appris) {
-    let o = document.getElementById('grimoire-hud');
-    if (!o) { o = document.createElement('div'); o.id = 'grimoire-hud'; this.el.hud.appendChild(o); }
-    if (actif) {
-      o.innerHTML = ORDRE_SIGNES.filter((id) => appris.has(id)).map((id) => { const s = SIGNES[id]; return `<div class="sg" style="--c:${s.couleur}"><svg viewBox="0 0 100 100"><path d="${cheminSVG(id, 100)}"/></svg><b>${s.sort}</b><small>${s.cout} chaleur</small></div>`; }).join('');
-      o.classList.add('visible');
-    } else o.classList.remove('visible');
   }
 
   /** Halo de la Rosace sous les pieds. */
@@ -128,7 +119,15 @@ export class Hud {
   aide() {
     const a = this.el.aide;
     const E = this.jeu.entrees;
-    a.innerHTML = `Coup léger<b>Clic G</b><br>Lourd (maintenir)<b>Clic D</b><br>Esquive<b>Espace</b><br>Trempe<b>F</b><br>Verrouiller<b>${E.etiquettes.KeyC || 'C'}</b><br>Art de l'arme<b>${E.etiquettes.KeyE || 'E'}</b><br>Tracer un signe (maintenir)<b>${E.etiquettes.KeyR || 'R'}</b><br>Inventaire · Rosace · Psautier<b>${E.etiquettes.KeyI || 'I'} · ${E.etiquettes.KeyP || 'P'} · ${E.etiquettes.KeyG || 'G'}</b>`;
+    // l'aide suit la barre d'actions du joueur
+    const lignes = [];
+    for (const k of EMPLACEMENTS_BARRE) {
+      const act = E.barre[k]; if (!act) continue;
+      const nom = act.startsWith('sort:') ? (SORTS[act.slice(5)] || {}).nom : act === 'marteau' ? 'Marteau (maintenir = charger)' : (GESTES[act] || {}).nom;
+      if (nom) lignes.push(`${nom}<b>${E.touche(k)}</b>`);
+    }
+    lignes.push('Esquive<b>Espace</b>', `Verrouiller<b>${E.etiquettes.KeyC || 'C'}</b>`, `Inventaire · Rosace · Psautier (boutons)<b>${E.etiquettes.KeyI || 'I'} · ${E.etiquettes.KeyP || 'P'} · ${E.etiquettes.KeyG || 'G'}</b>`);
+    a.innerHTML = lignes.join('<br>');
     a.classList.add('visible');
     clearTimeout(this._aideT); this._aideT = setTimeout(() => a.classList.remove('visible'), 14000);
   }
@@ -185,11 +184,13 @@ export class Hud {
     // barre de compétences
     if (this.cases && this.joueur === j) for (const k in this.cases) {
       const cs = this.cases[k]; if (!cs.c) continue;
-      const rch = j.recharges[cs.id] || 0;
+      const rch = j.recharges[cs.cleRecharge] || 0;
       cs.rch.style.transform = `scaleY(${cs.c.recharge ? Math.min(1, rch / cs.c.recharge) : 0})`;
-      const cout = (cs.c.cout || 0) * (j.stats.coutChaleur || 1);
-      cs.d.classList.toggle('indispo', (!cs.c.canal && cout > j.chaleur) || (cs.id === 'trempe' && j.chaleur < 12) || (cs.id === 'signe' && (j.chaleur < 8 || !j.grimoire.appris.size)) || rch > 0);
-      cs.d.classList.toggle('actif', (j.etatCompetence ? j.etatCompetence.id === cs.id || (cs.id === 'ancre' && j.lameLancee) : false) || (cs.id === 'signe' && j.etat === 'signe'));
+      const sort = cs.cleRecharge && cs.cleRecharge.startsWith('sort:');
+      const cout = sort ? j.grimoire.cout(cs.c) : (cs.c.cout || 0) * (j.stats.coutChaleur || 1);
+      cs.d.classList.toggle('indispo', (!cs.c.canal && cout > j.chaleur) || (cs.id === 'trempe' && j.chaleur < 12) || rch > 0);
+      cs.d.classList.toggle('pret', !!cs.c.ultime && cout <= j.chaleur && rch <= 0);
+      cs.d.classList.toggle('actif', j.etatCompetence ? (j.etatCompetence.id === cs.id || (cs.id === 'ancre' && j.lameLancee) || (j.etatCompetence.sort && j.etatCompetence.sort.id === cs.id)) : false);
     }
     if (this.cartesArmes && this.joueur !== j) this.construireBarre(j, J.entrees);
     // barre du gardien

@@ -245,3 +245,12 @@ body.panneau-ouvert .ecran, body.panneau-ouvert #hud { opacity: 0 !important; po
     transform: none
   #aide-touches
     bottom: 120px
+
+// barre d'actions à 10 boutons
+#barre-competences { gap: 6px; }
+#barre-competences .comp { width: 54px; height: 54px; }
+.comp.sort { border-color: rgba(150,190,255,.35); background: linear-gradient(180deg, rgba(20,24,34,.85), rgba(6,7,10,.92)); }
+.comp.vide b { opacity: 0; }
+.comp.ultime { border-color: rgba(255,180,90,.45); }
+.comp.ultime.pret { border-color: #ffb050; box-shadow: 0 0 18px rgba(255,150,60,.75), inset 0 0 14px rgba(255,120,40,.35); animation: ultimePret 1.4s ease-in-out infinite; }
+@keyframes ultimePret { 0%, 100% { box-shadow: 0 0 12px rgba(255,150,60,.5), inset 0 0 10px rgba(255,120,40,.25); } 50% { box-shadow: 0 0 26px rgba(255,170,70,.95), inset 0 0 18px rgba(255,140,50,.45); } }

@@ -161,7 +161,7 @@ export class Combat {
       return this.effondrer(e, dir, coupCompat, joueur);
     }
     e.posture -= degats * (o.lourd ? 2 : 1);
-    if (o.projeter && !e.boss) { e.interrompre('projete'); e.vy = o.projeter * (e.elite ? 0.7 : 1); if (!o.discret) J.juice.ralenti(0.5, 0.2); }
+    if (o.projeter && !e.boss) { e.interrompre('projete'); e.vy = o.projeter * (e.elite ? 0.7 : 1); }
     else if ((e.posture <= 0 || o.lourd || o.contre) && !e.boss) { e.interrompre(o.lourd ? 'etourdi' : 'chancelle', o.lourd ? 0.9 : 0.5); e.posture = e.postureMax; }
     else if (e.boss && e.posture <= 0) { e.chanceler && e.chanceler(); e.posture = e.postureMax; }
   }
@@ -227,7 +227,7 @@ export class Combat {
     J.lumieres.flash(centre, new THREE.Color(1, 0.55, 0.2), 90, 0.4, 12);
     J.distorsions.onde(centre, 4.5, 1.2, 0.5, 0.1);
     J.marques.fissure(e.pos, 3.2, 1, 3.5);
-    J.juice.frameImpact(1, 1); J.juice.arret(0.12); J.juice.secouer(0.7); J.juice.zoom(-7); J.juice.flouRadial(1, this._ecran(centre)); J.juice.vibrer(1, 1, 320);
+    J.juice.arret(0.04); J.juice.secouer(0.4); J.juice.zoom(-3); J.juice.flouRadial(0.2, this._ecran(centre)); J.juice.vibrer(1, 1, 260);
     J.hud && J.hud.annonce('ÉCLATEMENT', 'eclat');
     if (joueur && !joueur.regle('ossuaireVivant')) joueur.chauffer(10);
     joueur && joueur.gravures && joueur.gravures.surEclatement(e);
@@ -322,8 +322,8 @@ export class Combat {
     J.distorsions.onde(_v.copy(p).setY(0.8), R * 0.8, 0.8, 0.35, 0.15);
     J.marques.fissure(p, R * 1.1, Math.max(0.4, h), 3 + h * 3);
     J.juice.arret(0.08 + h * 0.06); J.juice.secouer(0.45 + h * 0.4); J.juice.zoom(-4 - h * 4); J.juice.flouRadial(0.8, this._ecran(centre)); J.juice.vibrer(1, 1, 400);
-    if (h > 0.55) J.juice.frameImpact(1, dansEau ? 0 : 1);
-    J.juice.ralenti(0.35, 0.35);
+    if (h > 0.8) J.juice.frameImpact(0.4, dansEau ? 0 : 1);
+    J.juice.ralenti(0.6, 0.2);
     J.hud && J.hud.annonce(dansEau ? 'TREMPE !' : 'Trempe', dansEau ? 'eclat' : 'petit');
     // la lame se refroidit d'un coup et se durcit
     if (opts.chaleurForcee === undefined) joueur.chaleur = moitie ? joueur.chaleur * 0.5 : 0;

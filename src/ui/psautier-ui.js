@@ -19,7 +19,8 @@
  * psautier.
  */
 import '../styles/psautier.styl';
-import { SIGNES, ORDRE_SIGNES, cheminSVG } from '../magie/signes.js';
+import { SORTS, ORDRE_SORTS, cheminSort, GESTES, EMPLACEMENTS_BARRE } from '../magie/livre.js';
+const SIGNES = SORTS, ORDRE_SIGNES = ORDRE_SORTS, cheminSVG = cheminSort;
 
 const ROMAINS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 const CYCLE = 3.6; // durée d'une boucle de tracé (s)
@@ -44,7 +45,7 @@ function normaliserEtat(etat) {
   }
   const nouveau = etat && etat.nouveau && SIGNES[etat.nouveau] ? etat.nouveau : null;
   if (nouveau) appris.add(nouveau); // une page « nouvelle » est forcément apprise
-  return { appris, nouveau };
+  return { appris, nouveau, barre: (etat && etat.barre) || {}, touches: (etat && etat.touches) || {} };
 }
 
 /** Grain de parchemin généré une fois (aucun fichier externe). */
@@ -270,19 +271,36 @@ function folio(id, index, etat, uid, mouvementReduit) {
     : '';
   return `<article class="psautier__folio est-appris${nouveau ? ' est-nouveau' : ''}" data-signe="${id}"
     style="--teinte:${s.couleur};--retard:${retardEntree}s"
-    aria-label="Psaume ${numero} : ${echapper(s.nom)}, ${echapper(s.sort)}, coût ${s.cout} de chaleur${nouveau ? ', page nouvellement retrouvée' : ''}">
+    aria-label="Psaume ${numero} : ${echapper(s.nom)}${nouveau ? ', page nouvellement retrouvée' : ''}">
     ${escarbilles}
     ${nouveau ? '<span class="psautier__ruban">Page retrouvée</span>' : ''}
     <span class="psautier__numero">Ps. ${numero}</span>
     <div class="psautier__miniature">${miniature(id, uid, 0.25 + index * 0.45, mouvementReduit)}</div>
     <div class="psautier__texte">
       <h3 class="psautier__nom">${echapper(s.nom)}</h3>
-      <p class="psautier__sort">${echapper(s.sort)}</p>
+      <p class="psautier__sort">${s.ultime ? 'Sort ultime' : 'Sort de braise'} · recharge ${String(s.recharge).replace('.', ',')} s</p>
       ${nouveau ? volute() : ''}
       <p class="psautier__desc">${echapper(s.desc)}</p>
-      <p class="psautier__cout">${flamme()}<strong>${s.cout}</strong> de chaleur</p>
+      <p class="psautier__cout">${flamme()}${s.ultime ? `toute ta chaleur <small>(au moins ${s.min})</small>` : `<strong>${s.cout}</strong> de chaleur`}</p>
+      ${rangeeBoutons('sort:' + id, etat)}
     </div>
   </article>`;
+}
+
+/** Rangée de boutons : poser l'action sur un bouton de la barre (l'actuel est allumé). */
+function rangeeBoutons(action, etat) {
+  return `<div class="psautier__boutons" role="group" aria-label="Poser sur un bouton">${EMPLACEMENTS_BARRE.map((k) => {
+    const actif = etat.barre[k] === action;
+    const lib = echapper(etat.touches[k] || k.toUpperCase());
+    return `<button type="button" class="psautier__bouton${actif ? ' est-actif' : ''}" data-poser="${k}" data-action="${echapper(action)}" title="Poser sur ${lib}">${lib}</button>`;
+  }).join('')}</div>`;
+}
+function gestes(etat) {
+  return Object.entries(GESTES).map(([id, g]) => `<div class="psautier__geste" style="--teinte:${g.couleur}">
+      <span class="psautier__geste-glyphe" aria-hidden="true">${g.glyphe}</span>
+      <div class="psautier__geste-texte"><strong>${echapper(g.nom)}</strong><small>${echapper(g.desc)}</small></div>
+      ${rangeeBoutons(id, etat)}
+    </div>`).join('');
 }
 
 function texteCompte(n, total) {
@@ -325,13 +343,13 @@ function squelette(uid, vigne, grain) {
         <p class="psautier__epigraphe">« Ce que la braise écrit, seule l’eau l’efface. »</p>
 
         <section class="psautier__tracer" aria-labelledby="${uid}-tracer">
-          <h3 class="psautier__rubrique" id="${uid}-tracer">Comment tracer</h3>
+          <h3 class="psautier__rubrique" id="${uid}-tracer">Ta barre d’actions</h3>
           <ol class="psautier__etapes">
-            <li><span class="psautier__chiffre" aria-hidden="true">I</span><span>Maintiens <kbd>R</kbd> (ou <kbd>LB</kbd> à la manette) : le temps ralentit et ta lame s’embrase.</span></li>
-            <li><span class="psautier__chiffre" aria-hidden="true">II</span><span>Trace le signe d’un seul trait avec la souris (ou le stick droit), comme sur la page.</span></li>
-            <li><span class="psautier__chiffre" aria-hidden="true">III</span><span>Relâche pour lancer le sort.</span></li>
+            <li><span class="psautier__chiffre" aria-hidden="true">I</span><span>Chaque bouton — clic gauche, clic droit, <kbd>A</kbd> <kbd>E</kbd> <kbd>R</kbd> <kbd>F</kbd>, <kbd>1</kbd> à <kbd>4</kbd> — porte un geste ou un sort.</span></li>
+            <li><span class="psautier__chiffre" aria-hidden="true">II</span><span>Clique un bouton sous un sort ou un geste pour l’y poser ; s’il était ailleurs, les deux s’échangent.</span></li>
+            <li><span class="psautier__chiffre" aria-hidden="true">III</span><span>Un appui lance le sort, visé sur l’armure la plus proche dans l’axe : il coûte de la chaleur et se recharge.</span></li>
           </ol>
-          <p class="psautier__avertissement">Un signe faux ou inconnu fait long feu : la braise retombe sans effet.</p>
+          <div class="psautier__gestes" data-zone="gestes"></div>
         </section>
 
         <div class="psautier__folios" data-zone="gauche"></div>
@@ -344,7 +362,7 @@ function squelette(uid, vigne, grain) {
       <span class="psautier__marge" style="background-image:${vigne}" aria-hidden="true"></span>
       <span class="psautier__cadre" aria-hidden="true"></span>${coins}
       <div class="psautier__contenu">
-        <p class="psautier__titre-courant"><span>Signes de braise</span></p>
+        <p class="psautier__titre-courant"><span>Sorts de braise</span></p>
         <div class="psautier__folios" data-zone="droite"></div>
         <footer class="psautier__colophon">
           ${separateur()}
@@ -392,7 +410,9 @@ export function ouvrirPsautier(conteneur, etat, rappels = {}) {
 
   function rendre() {
     const total = ORDRE_SIGNES.length;
-    const moitie = 3; // 3 psaumes à gauche (sous la notice), 4 à droite
+    const moitie = 4; // 4 sorts à gauche (sous la notice), 5 à droite
+    const zoneGestes = racine.querySelector('[data-zone="gestes"]');
+    if (zoneGestes) zoneGestes.innerHTML = gestes(etatCourant);
     zoneGauche.innerHTML = ORDRE_SIGNES.slice(0, moitie).map((id, i) => folio(id, i, etatCourant, uid, mouvementReduit)).join('');
     zoneDroite.innerHTML = ORDRE_SIGNES.slice(moitie).map((id, i) => folio(id, i + moitie, etatCourant, uid, mouvementReduit)).join('');
     compte.textContent = texteCompte(etatCourant.appris.size, total);
@@ -419,6 +439,14 @@ export function ouvrirPsautier(conteneur, etat, rappels = {}) {
     }
   }
 
+  // poser un sort ou un geste sur un bouton de la barre
+  function surPoser(e) {
+    const b = e.target.closest('[data-poser]');
+    if (!b || !racine.contains(b)) return;
+    e.preventDefault();
+    if (rappels && typeof rappels.poser === 'function') rappels.poser(b.dataset.poser, b.dataset.action);
+  }
+  racine.addEventListener('click', surPoser);
   window.addEventListener('keydown', surTouche, true);
   bouton.addEventListener('click', demanderFermeture);
   rendre();
@@ -435,6 +463,7 @@ export function ouvrirPsautier(conteneur, etat, rappels = {}) {
       ferme = true;
       window.removeEventListener('keydown', surTouche, true);
       bouton.removeEventListener('click', demanderFermeture);
+      racine.removeEventListener('click', surPoser);
       racine.remove();
       if (focusPrecedent && typeof focusPrecedent.focus === 'function' && document.contains(focusPrecedent)) {
         try { focusPrecedent.focus({ preventScroll: true }); } catch { /* rien */ }

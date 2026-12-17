@@ -134,7 +134,6 @@ export class Joueur {
       case 'trempe': this._trempe(dt, E); break;
       case 'touche': this._touche(dt); break;
       case 'competence': this._competence(dt, E); break;
-      case 'signe': this.grimoire.majJoueur(dt, E, dir, intensite); break;
     }
     // intégration
     this.pos.addScaledVector(this.vel, dt);
@@ -158,7 +157,7 @@ export class Joueur {
 
   _entreesAction(E, libre) {
     if (E.consommer('esquive')) return this.debuterEsquive();
-    if (E.consommer('signe')) { if (this.grimoire.debuter()) return true; }
+    if (this._sortsEnAttente(E)) return true;
     if (E.consommer('trempe')) { if (this.utiliser('trempe')) return true; }
     if (E.consommer('art')) { if (this.utiliserArt()) return true; }
     const F = this.forme;
@@ -174,6 +173,16 @@ export class Joueur {
       if (this.lameLancee) return this.debuterCoup('gantelet1');
       if (this.contre.reste > 0 && this.contre.cible && this.contre.cible.vivant) return this.debuterCoup(F.lourd, { contre: true });
       return this.debuterCoup(this.memoireCombo > 0 && F.envol && this.prochainLeger === 'leger3' ? F.envol : F.lourd);
+    }
+    return false;
+  }
+
+  /** Un bouton de la barre a demandé un sort : on le lance (si attente, seulement s'il est encore dans le tampon). */
+  _sortsEnAttente(E, attente = false) {
+    if (this.grimoire.file && this.grimoire.tenterFile()) return true;
+    for (const id of this.grimoire.appris) {
+      const a = 'sort:' + id;
+      if (attente ? E.enAttente(a) : E.consommer(a)) { if (attente) E.consommer(a); if (this.grimoire.lancerSort(id)) return true; }
     }
     return false;
   }
@@ -250,6 +259,11 @@ export class Joueur {
     const s = this.etatCompetence; if (!s) { this.etat = 'libre'; return; }
     this.vel.x = damp(this.vel.x, 0, s.id === 'tourbillon' ? 0 : 10, dt); this.vel.z = damp(this.vel.z, 0, s.id === 'tourbillon' ? 0 : 10, dt);
     const fini = s.id === 'ruee' ? rueeMaj(this, dt) : COMPETENCES_ACTIVES[s.id].maj(this, dt, E);
+    // incantation : dès que le sort est parti, on enchaîne librement (autre sort, coup, trempe, art)
+    if (s.id === 'incantation' && s.lance && this.etatCompetence === s) {
+      if (this._sortsEnAttente(E, true)) return;
+      if (['taille', 'marteau', 'trempe', 'art'].some((x) => E.enAttente(x))) { this.etatCompetence = null; this.etat = 'libre'; this.rotationCoup = 0; this._entreesAction(E, true); return; }
+    }
     // annulation par l'esquive (sauf pendant la ruée)
     if (s.id !== 'ruee' && E.enAttente('esquive') && (fini || s.t > 0.1)) { E.consommer('esquive'); this.etatCompetence = null; this.rotationCoup = 0; return this.debuterEsquive(); }
     if (fini) {
@@ -354,7 +368,7 @@ export class Joueur {
       if (E.enAttente('taille') && this.prochainLeger) { E.consommer('taille'); this.avanceTotal = undefined; return this.debuterCoup(this.contre.reste > 0 ? F.estoc : this.prochainLeger, { contre: this.contre.reste > 0 }); }
       if (E.enAttente('marteau') && !c.lourd) { E.consommer('marteau'); this.avanceTotal = undefined; return this.debuterCoup((c.cle === 'leger2' || c.cle === 'leger3') && F.envol ? F.envol : F.lourd, { contre: this.contre.reste > 0 }); }
       if (E.enAttente('art')) { E.consommer('art'); this.avanceTotal = undefined; if (this.utiliserArt()) return; }
-      if (E.enAttente('signe')) { E.consommer('signe'); this.avanceTotal = undefined; if (this.grimoire.debuter()) return; }
+      if (this._sortsEnAttente(E, true)) { this.avanceTotal = undefined; return; }
       if (E.enAttente('trempe') && this.chaleur >= (this.stats.trempeMin ?? 12)) { E.consommer('trempe'); this.avanceTotal = undefined; return this.debuterTrempe(); }
     }
     if (t >= c.duree) {
@@ -419,6 +433,7 @@ export class Joueur {
       if (E.enAttente('taille')) { E.consommer('taille'); return this.debuterCoup(this.forme.estoc, { contre: this.contre.reste > 0 }); }
       if (E.enAttente('marteau')) { E.consommer('marteau'); return this.debuterCoup(this.forme.lourd, { contre: this.contre.reste > 0 }); }
     }
+    if (this.esq.t > 0.2 && this._sortsEnAttente(E, true)) return;
     if (this.esq.t > 0.26 && E.enAttente('esquive')) { E.consommer('esquive'); return this.debuterEsquive(); }
     if (this.esq.t >= D) { this.etat = 'libre'; this.vel.copy(this.esq.dir).multiplyScalar(this.stats.vitesse * 0.6); }
   }
@@ -566,9 +581,6 @@ export class Joueur {
       else r = COMPETENCES_ACTIVES[id].pose(this) || {};
       flexion = r.flexion ?? flexion; penche = r.penche ?? penche; torsion = r.torsion ?? 0; rot = r.tourne ?? 0;
       this.phaseCoup = id === 'tourbillon' ? 'actif' : null;
-    } else if (this.etat === 'signe') {
-      const r = this.grimoire.pose();
-      flexion = r.flexion; penche = r.penche; torsion = r.torsion || 0; this.phaseCoup = null;
     } else if (this.etat === 'touche') {
       this.P.lerp(GARDE.P, 0.2); this.D.lerp(GARDE.D, 0.2).normalize(); penche = -0.35; flexion = 0.3; this.phaseCoup = null;
     } else {

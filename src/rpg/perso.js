@@ -1,8 +1,9 @@
 // Le personnage persistant : niveau, expérience, équipement (une arme vivante), sac, monnaies,
-// Rosace (vitraux sertis, relique de l'oculus), signes appris (psautier), points de passage.
+// Rosace (vitraux sertis, relique de l'oculus), sorts appris (psautier) et barre d'actions, points de passage.
 // La mort coûte l'expédition (et un peu d'expérience), jamais le personnage.
 import { calculerStats } from './catalogue.js';
 import { genererObjet, modsObjet, armeDe, BASES } from './objets.js';
+import { SORTS_DEPART, sortsAppris, barreActionsValide, BARRE_ACTIONS_DEPART } from '../magie/livre.js';
 import { etatVide, modsRosace, regleRosace, nettoyerRosace, tirerEclatVitrail, tirerSaint, poserEclat, retirerEclat, peutSertir } from './rosace.js';
 
 const CLE = 'trempe.perso.v2';
@@ -12,7 +13,7 @@ export const XP_NIVEAU = (n) => Math.round(55 * Math.pow(n, 2.05));
 export const TAILLE_SAC = 40;
 export const SLOTS = ['arme', 'heaume', 'spalieres', 'cuirasse', 'gantelets', 'jambieres', 'anneau1', 'anneau2', 'amulette'];
 const accepte = (slot, emp) => (slot === 'anneau1' || slot === 'anneau2' ? emp === 'anneau' : slot === emp);
-export const SIGNES_DEPART = ['trait', 'cercle'];
+export const SIGNES_DEPART = SORTS_DEPART;
 
 /** Deux pétales déjà sertis (Braise et Ondine) : les colonnes de lumière se voient dès la première arène. */
 function rosaceDeDepart() {
@@ -38,7 +39,7 @@ export class Personnage {
     return {
       version: 2, niveau: 1, xp: 0, equipement, sac: fleau ? [fleau] : [], monnaies: { scories: 0, braise: 2, ferdor: 0, larme: 0 },
       rosace: rosaceDeDepart(), vitraux: [tirerEclatVitrail(1, { couleur: 'or' })], saints: [],
-      signes: [...SIGNES_DEPART],
+      signes: [...SORTS_DEPART], barreActions: { ...BARRE_ACTIONS_DEPART },
       waypoint: 1, record: 0, morts: 0, descentes: 0, victoires: 0, tempsJeu: 0, tutoriel: true,
       reglages: { qualite: 'haute', sensibilite: 1, inversionY: false },
     };
@@ -58,7 +59,9 @@ export class Personnage {
     try { this.d.rosace = nettoyerRosace(this.d.rosace); } catch { this.d.rosace = etatVide(); }
     if (!Array.isArray(this.d.vitraux)) this.d.vitraux = [];
     if (!Array.isArray(this.d.saints)) this.d.saints = [];
-    if (!Array.isArray(this.d.signes) || !this.d.signes.length) this.d.signes = [...SIGNES_DEPART];
+    // sorts appris (les anciens signes tracés deviennent leurs sorts) et barre d'actions
+    this.d.signes = [...sortsAppris(this.d.signes)];
+    this.d.barreActions = barreActionsValide(this.d.barreActions, new Set(this.d.signes));
     // armes forgées avant les âmes : on la retrouve par la base
     for (const o of [...Object.values(this.d.equipement), ...this.d.sac]) if (o && o.emplacement === 'arme' && !o.ame) o.ame = (BASES[o.base] && BASES[o.base].ame) || undefined;
     this._stats = null;

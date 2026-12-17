@@ -102,7 +102,7 @@ class Gardien extends Ennemi {
     this.sq.interieur.emissive.copy(I.braise); this.sq.o.braise = I.braise.clone();
     this.phase2 = false; this.attaque = null; this.tAttaque = 0; this.repit = 2.2;
     this.posture = this.postureMax = 260 + strate * 60;
-    this.chanceler = () => { this.interrompre('etourdi', 2.2); this.jeu.hud.annonce('GARDIEN ÉBRANLÉ', 'petit'); this.jeu.juice.ralenti(0.4, 0.5); };
+    this.chanceler = () => { this.interrompre('etourdi', 2.2); this.jeu.hud.annonce('GARDIEN ÉBRANLÉ', 'petit'); this.jeu.juice.ralenti(0.6, 0.3); };
   }
   maj(dt) {
     if (this.etat === 'apparition' || !this.vivant) return super.maj(dt);

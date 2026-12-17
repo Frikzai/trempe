@@ -842,3 +842,58 @@ $police-texte = "Cormorant Garamond", "EB Garamond", Georgia, serif
     stroke-dashoffset: 0;
   }
 }
+
+
+// barre d'actions : rangées de boutons sous les sorts et les gestes
+.psautier__boutons
+  display flex
+  flex-wrap wrap
+  gap 3px
+  margin-top 6px
+.psautier__bouton
+  min-width 26px
+  height 22px
+  padding 0 5px
+  font 600 10px/20px system-ui, sans-serif
+  letter-spacing .02em
+  color #d9b678
+  background rgba(30, 16, 8, .55)
+  border 1px solid rgba(217, 164, 65, .35)
+  border-radius 3px
+  cursor pointer
+  transition background .15s, color .15s, box-shadow .15s
+  &:hover
+    background rgba(90, 44, 14, .7)
+    color #ffe1a8
+  &.est-actif
+    color #1a0c04
+    background linear-gradient(180deg, #ffd27a, #ff8a3a)
+    border-color #ffd27a
+    box-shadow 0 0 10px rgba(255, 140, 50, .6)
+.psautier__gestes
+  display flex
+  flex-direction column
+  gap 8px
+  margin-top 10px
+.psautier__geste
+  display grid
+  grid-template-columns 30px 1fr
+  gap 2px 10px
+  align-items center
+  .psautier__boutons
+    grid-column 1 / -1
+.psautier__geste-glyphe
+  font-size 22px
+  color var(--teinte)
+  text-align center
+  text-shadow 0 0 8px var(--teinte)
+.psautier__geste-texte
+  display flex
+  flex-direction column
+  strong
+    font-family "Cormorant Garamond", Georgia, serif
+    font-size 17px
+    color #f1dfbd
+  small
+    font-size 11px
+    color #b89b72

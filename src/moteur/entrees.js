@@ -8,11 +8,12 @@ const ACTIONS_CLAVIER = {
   KeyD: 'droite', ArrowRight: 'droite',
   Space: 'esquive', ShiftLeft: 'esquive',
   KeyQ: 'q', KeyE: 'e', KeyR: 'r', KeyF: 'f', KeyC: 'verrou',
+  Digit1: '1', Digit2: '2', Digit3: '3', Digit4: '4', Numpad1: '1', Numpad2: '2', Numpad3: '3', Numpad4: '4',
   KeyI: 'inventaire', Tab: 'inventaire', KeyP: 'rosace', KeyG: 'psautier',
   Escape: 'pause',
 };
 const ACTIONS_UI = new Set(['inventaire', 'rosace', 'psautier', 'pause']);
-export const SLOTS_BARRE = ['g', 'd', 'f', 'q', 'e', 'r'];
+export const SLOTS_BARRE = ['g', 'd', 'q', 'e', 'r', 'f', '1', '2', '3', '4'];
 
 export class Entrees {
   constructor(canvas) {
@@ -30,8 +31,8 @@ export class Entrees {
     this.actif = true;
     this.surPause = null;
     this.surAction = null; // actions d'interface (inventaire, Rosace, Psautier)
-    // actions fixes : clic G taille, clic D marteau, F trempe, E art de l'arme, R tracer un signe
-    this.barre = { g: 'taille', d: 'marteau', f: 'trempe', q: null, e: 'art', r: 'signe' };
+    // barre d'actions : chaque bouton porte une action (geste ou sort), réglée par le personnage
+    this.barre = { g: 'taille', d: 'marteau', q: 'sort:boule', e: 'art', r: 'sort:foudre', f: 'trempe', 1: 'sort:couronne', 2: 'sort:pluie', 3: null, 4: null };
     this.stickDroit = { x: 0, y: 0 };
     this.etiquettes = { KeyQ: 'Q', KeyE: 'E', KeyR: 'R', KeyF: 'F' };
     if (navigator.keyboard && navigator.keyboard.getLayoutMap) navigator.keyboard.getLayoutMap().then((m) => { for (const k of ['KeyQ', 'KeyE', 'KeyR', 'KeyF', 'KeyW', 'KeyA', 'KeyS', 'KeyD', 'KeyI', 'KeyP', 'KeyG', 'KeyC']) { const v = m.get(k); if (v) this.etiquettes[k] = v.toUpperCase(); } }).catch(() => {});
@@ -123,7 +124,7 @@ export class Entrees {
       const courbe = (v) => Math.sign(v) * v * v;
       this.axeCam.x += courbe(rx) * 0.055; this.axeCam.y += courbe(ry) * 0.04; this.mode = 'manette';
     }
-    const map = { 0: 'esquive', 2: 'g', 3: 'd', 1: 'f', 4: 'r', 5: 'e', 7: 'q', 6: 'esquive', 11: 'verrou', 9: 'pause', 8: 'inventaire' };
+    const map = { 0: 'esquive', 2: 'g', 3: 'd', 1: 'f', 4: 'q', 5: 'e', 7: 'r', 6: '1', 12: '2', 14: '3', 15: '4', 13: 'verrou', 11: 'verrou', 9: 'pause', 8: 'inventaire' };
     gp.buttons.forEach((b, i) => {
       const a = map[i]; const p = b.pressed; const avant = this.prevBoutons[i];
       if (!a) { this.prevBoutons[i] = p; return; }
@@ -143,7 +144,10 @@ export class Entrees {
     return false;
   }
   /** Touche affichée pour un emplacement de barre (selon la disposition du clavier). */
-  touche(slot) { return slot === 'g' ? 'Clic G' : slot === 'd' ? 'Clic D' : (this.etiquettes['Key' + slot.toUpperCase()] || slot.toUpperCase()); }
+  touche(slot) {
+    if (this.mode === 'manette') return { g: 'X', d: 'Y', q: 'LB', e: 'RB', r: 'RT', f: 'B', 1: 'LT', 2: '▲', 3: '◀', 4: '▶' }[slot] || slot;
+    return slot === 'g' ? 'Clic G' : slot === 'd' ? 'Clic D' : (this.etiquettes['Key' + String(slot).toUpperCase()] || String(slot).toUpperCase());
+  }
 
   /** Vibration de la manette (haptique, pas du son). */
   vibrer(faible, fort, ms) {

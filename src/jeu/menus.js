@@ -2,6 +2,7 @@
 // (inventaire, Rosace, Psautier) en jeu comme au Clocher.
 import gsap from 'gsap';
 import { petalesOuverts } from '../rpg/rosace.js';
+import { EMPLACEMENTS_BARRE, poserAction } from '../magie/livre.js';
 import { appliquerMonnaie } from '../rpg/objets.js';
 import { STRATES } from '../monde/arene.js';
 import { BRASSES_PAR_STRATE } from './partie.js';
@@ -12,10 +13,8 @@ const AIDE = `
     <tr><th>Action</th><th>Clavier / souris</th><th>Manette</th></tr>
     <tr><td>Se déplacer</td><td>Z Q S D · W A S D</td><td>stick gauche</td></tr>
     <tr><td>Caméra</td><td>souris</td><td>stick droit</td></tr>
-    <tr><td>Taille · Marteau (maintenir = charger)</td><td>clic G · clic D</td><td>X · Y</td></tr>
-    <tr><td>Trempe</td><td>F</td><td>B</td></tr>
-    <tr><td>Art de l'arme</td><td>E</td><td>RB</td></tr>
-    <tr><td>Tracer un signe (maintenir, dessiner, relâcher)</td><td>R + souris</td><td>LB + stick droit</td></tr>
+    <tr><td>Barre d'actions (gestes et sorts, réglable dans le Psautier)</td><td>clic G · clic D · A · E · R · F · 1 · 2 · 3 · 4</td><td>X · Y · LB · RB · RT · B · LT · croix</td></tr>
+    <tr><td>Par défaut</td><td>taille · marteau · boule de feu · art · foudre · trempe · couronne · pluie de fonte</td><td></td></tr>
     <tr><td>Esquive (au dernier moment = contre-coup)</td><td>Espace / Maj</td><td>A / ✕</td></tr>
     <tr><td>Verrouiller une cible</td><td>C / clic molette</td><td>R3</td></tr>
     <tr><td>Inventaire · Rosace · Psautier</td><td>I · P · G</td><td>Select</td></tr>
@@ -60,7 +59,7 @@ export class Menus {
     if (P.d.victoires > 0) this._bouton(m, "L'Abysse <small>sans fond</small>", () => this.lancer({ abysse: true }));
     this._bouton(m, `Personnage <small>niveau ${P.d.niveau}</small>`, () => this.ouvrirPanneau('inventaire'));
     this._bouton(m, `La Rosace <small>${P.d.vitraux.length} vitra${P.d.vitraux.length > 1 ? 'ux' : 'il'} · ${petalesOuverts(P.d.niveau)}/6 pétales</small>`, () => this.ouvrirPanneau('rosace'));
-    this._bouton(m, `Le Psautier <small>${P.d.signes.length}/7 signes</small>`, () => this.ouvrirPanneau('psautier'));
+    this._bouton(m, `Le Psautier <small>${P.d.signes.length}/9 sorts · barre d'actions</small>`, () => this.ouvrirPanneau('psautier'));
     this._bouton(m, 'Commandes', () => { $('titre-stats').innerHTML = AIDE; }, 'discret');
     const q = document.createElement('div'); q.className = 'qualite'; q.innerHTML = 'Rendu : ';
     for (const [k, n] of [['haute', 'Haute'], ['moyenne', 'Moyenne'], ['basse', 'Basse']]) {
@@ -69,7 +68,7 @@ export class Menus {
       q.appendChild(b);
     }
     const raz = document.createElement('button'); raz.textContent = 'Nouveau personnage'; raz.className = 'raz';
-    raz.onclick = () => { if (confirm('Effacer définitivement ce personnage (niveau, objets, Rosace, signes) ?')) { P.reinitialiser(); this.titre(); } };
+    raz.onclick = () => { if (confirm('Effacer définitivement ce personnage (niveau, objets, Rosace, sorts) ?')) { P.reinitialiser(); this.titre(); } };
     q.appendChild(raz);
     m.appendChild(q);
     const d = P.d;
@@ -125,8 +124,16 @@ export class Menus {
     const fermer = () => this.fermerPanneau();
     let ctrl;
     if (type === 'psautier') {
-      const etat = () => ({ appris: new Set(P.d.signes), nouveau: J.nouveauSigne || undefined });
-      ctrl = ouvrirPsautier(conteneur, etat(), { fermer });
+      const touches = () => Object.fromEntries(EMPLACEMENTS_BARRE.map((k) => [k, J.entrees.touche(k)]));
+      const etat = () => ({ appris: new Set(P.d.signes), nouveau: J.nouveauSigne || undefined, barre: P.d.barreActions, touches: touches() });
+      ctrl = ouvrirPsautier(conteneur, etat(), {
+        fermer,
+        poser: (bouton, action) => {
+          P.d.barreActions = poserAction(P.d.barreActions, bouton, action);
+          P.sauver(); J.appliquerPerso();
+          J.nouveauSigne = null; ctrl.maj(etat());
+        },
+      });
       J.nouveauSigne = null;
     } else if (type === 'rosace') {
       const inv = () => ({ eclats: P.d.vitraux, saints: P.d.saints });

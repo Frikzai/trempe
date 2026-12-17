@@ -8,6 +8,8 @@ import { alea, ease, sat } from '../moteur/outils.js';
 
 const _v = new THREE.Vector3(), _w = new THREE.Vector3(), _u = new THREE.Vector3();
 const HAUT = new THREE.Vector3(0, 1, 0);
+// sorts du livre → méthodes (les anciennes portent le nom de leur signe)
+const METHODES = { boule: 'boule', foudre: 'eclair', couronne: 'cercle', pluie: 'pluie', vapeur: 'trait', meteores: 'triangle', larmes: 'v', glas: 'chute', maelstrom: 'spirale' };
 
 let _matRuban = null;
 function matRuban() {
@@ -113,7 +115,9 @@ export class Sorts {
     this.projectiles = [];
     const scene = jeu.rendu.scene;
     const M = materiaux();
-    this.meteores = Array.from({ length: 3 }, () => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(0.42, 2), M.fonte); m.visible = false; m.castShadow = false; scene.add(m); return m; });
+    const geoMet = new THREE.IcosahedronGeometry(0.42, 2);
+    this.meteores = Array.from({ length: 18 }, () => { const m = new THREE.Mesh(geoMet, M.fonte); m.visible = false; m.castShadow = false; scene.add(m); return m; });
+    this.boules = Array.from({ length: 12 }, () => { const m = new THREE.Mesh(geoMet, M.fonte); m.visible = false; m.castShadow = false; m.scale.setScalar(0.62); scene.add(m); return { m, actif: false }; });
     this.croissants = Array.from({ length: 10 }, () => { const m = new THREE.Mesh(geoCroissant(), M.fonte); m.visible = false; scene.add(m); return m; });
     this.cloche = new THREE.Mesh(geoCloche(), M.spectre); this.cloche.visible = false; this.cloche.frustumCulled = false; this.cloche.renderOrder = 34; scene.add(this.cloche);
     this.eclairs = Array.from({ length: 8 }, () => new Ruban(scene, 24, 0.05));
@@ -122,7 +126,7 @@ export class Sorts {
 
   /** Lance un sort par l'id de son signe. */
   lancer(id, j, ctx) {
-    const f = this['_' + id]; if (!f) return false;
+    const f = this['_' + (METHODES[id] || id)]; if (!f) return false;
     f.call(this, j, ctx || j.ctx);
     this.J.stats && (this.J.stats.sorts = (this.J.stats.sorts || 0) + 1);
     return true;
@@ -137,6 +141,98 @@ export class Sorts {
       const face = (dx * fx + dz * fz) / (d || 1);
       return { e, d, score: d - (devant ? face * 4 : 0) };
     }).filter((o) => o.d < portee && (!devant || o.d < 3 || o.score < portee)).sort((a, b) => a.score - b.score).slice(0, n).map((o) => o.e);
+  }
+
+  // ----------------------------------------------------------------- Boule de feu
+  _boule(j, ctx) {
+    const J = this.J;
+    const b = this.boules.find((x) => !x.actif); if (!b) return;
+    const dir = new THREE.Vector3(Math.sin(j.cap), 0, Math.cos(j.cap));
+    const depart = (j.pointe ? j.pointe.clone() : j.pos.clone().setY(1.3)).addScaledVector(dir, 0.3); depart.y = Math.max(1.05, Math.min(1.6, depart.y));
+    const cible = this._cibles(j, 22, 1)[0] || null;
+    Object.assign(b, { actif: true, t: 0, pos: depart, vel: dir.multiplyScalar(24), cible, ctx });
+    b.m.visible = true; b.m.position.copy(depart);
+    J.particules.etincelles(depart, dir, 14, 5, 1, 0.5);
+    J.lumieres.flash(depart, new THREE.Color(1, 0.55, 0.2), 14, 0.12, 5);
+  }
+  _exploserBoule(b) {
+    const J = this.J, p = b.pos;
+    b.actif = false; b.m.visible = false;
+    J.combat.frapperZone(_v.copy(p).setY(Math.max(0.8, p.y)), 2.3 * (J.joueur.stats.zone || 1) * (b.ctx.zone || 1), { degats: 15, felures: 1, recul: 4, poids: 0.45, ctx: b.ctx, cle: 'boule' });
+    J.particules.etincelles(p, _w.set(0, 1, 0), 55, 9, 1, 1.4);
+    J.particules.braises(p, 18, 0.5, 2.5);
+    for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; J.particules.lum.emettre({ x: p.x, y: p.y, z: p.z, vx: Math.cos(a) * 6, vy: alea(-1, 3), vz: Math.sin(a) * 6, vie: alea(0.18, 0.35), taille: alea(0.12, 0.22), tailleFin: 0.02, frottement: 4, chaud: alea(0.7, 1), intensite: 8 }); }
+    J.particules.cendres(p, _w.set(0, 1, 0), 6, 2);
+    J.distorsions.onde(_v.copy(p), 2.6, 0.9, 0.32, 0.12);
+    J.lumieres.flash(_v.copy(p), new THREE.Color(1, 0.5, 0.15), 45, 0.22, 8);
+    if (p.y < 1.2) J.marques.fissure(_v.copy(p).setY(0.02), 1.4, 0.8, 2);
+    J.juice.secouer(0.12);
+  }
+  _majBoules(dt) {
+    const J = this.J;
+    for (const b of this.boules) {
+      if (!b.actif) continue;
+      b.t += dt;
+      // légère attirance vers la cible : on vise mal, la boule corrige
+      if (b.cible && b.cible.vivant) {
+        const vers = _v.set(b.cible.pos.x - b.pos.x, (b.cible.y || 0) + 1.1 - b.pos.y, b.cible.pos.z - b.pos.z).normalize().multiplyScalar(24);
+        b.vel.lerp(vers, Math.min(1, dt * 7));
+      }
+      b.pos.addScaledVector(b.vel, dt);
+      b.m.position.copy(b.pos); b.m.rotation.x += dt * 9; b.m.rotation.y += dt * 7;
+      const dir = _w.copy(b.vel).normalize();
+      for (let k = 0; k < 3; k++) J.particules.lum.emettre({ x: b.pos.x + alea(-0.1, 0.1), y: b.pos.y + alea(-0.1, 0.1), z: b.pos.z + alea(-0.1, 0.1), vx: -dir.x * 3 + alea(-0.6, 0.6), vy: alea(-0.3, 0.8), vz: -dir.z * 3 + alea(-0.6, 0.6), vie: alea(0.12, 0.3), taille: alea(0.1, 0.2), tailleFin: 0.02, frottement: 3, turb: 4, chaud: alea(0.75, 1), intensite: 7 });
+      if (Math.random() < 0.3) J.particules.cendres(b.pos, _u.set(0, 0.4, 0), 1, 0.6);
+      let touche = b.t > 1.1 || b.pos.y < 0.15 || Math.hypot(b.pos.x, b.pos.z) > (J.arene ? J.arene.rayon + 0.5 : 20);
+      if (!touche) for (const e of J.ennemis) {
+        if (!e.vivant || e.etat === 'apparition') continue;
+        const dx = b.pos.x - e.pos.x, dz = b.pos.z - e.pos.z;
+        if (dx * dx + dz * dz < (e.rayon + 0.45) ** 2 && b.pos.y < (e.y || 0) + e.hauteur + 0.3) { touche = true; break; }
+      }
+      if (touche) this._exploserBoule(b);
+    }
+  }
+
+  // ----------------------------------------------------------------- Pluie de fonte (ultime)
+  _pluie(j, ctx) {
+    const J = this.J;
+    const chaleur = Math.max(45, j.chaleur);
+    j.chaleur = 0; j.graceChaleur = 0;
+    const n = Math.min(16, 6 + Math.floor(chaleur / 9));
+    // la lame se vide d'un coup : vapeur et braises
+    J.particules.vapeur(j.pointe || j.pos, 30, 0.6, 3, 0.9);
+    J.particules.braises(j.pointe || j.pos, 50, 0.4, 5);
+    J.lumieres.flash(_v.copy(j.pos).setY(6), new THREE.Color(1, 0.55, 0.2), 90, 0.6, 18);
+    J.juice.zoom(-6); J.juice.secouer(0.25);
+    const cibles = this._cibles(j, 16, n, false);
+    for (let i = 0; i < n; i++) {
+      const m = this.meteores[3 + (i % 15)];
+      const e = cibles[i % Math.max(1, cibles.length)];
+      const cible = e ? e.pos.clone().add(new THREE.Vector3(alea(-1.2, 1.2), 0, alea(-1.2, 1.2))) : this._devant(j, alea(3, 10)).add(new THREE.Vector3(alea(-6, 6), 0, alea(-6, 6)));
+      if (J.arene) J.arene.contraindre(cible, 0.5);
+      const depart = cible.clone().add(new THREE.Vector3(alea(-5, 5), 18, alea(-5, 5)));
+      const retard = 0.15 + i * (1.6 / n) + alea(0, 0.08), duree = 0.5;
+      let impact = false;
+      this._plus(retard + duree + 0.05, (t) => {
+        if (t < retard) return;
+        const k = ease.inQuad(sat((t - retard) / duree));
+        m.visible = !impact; m.position.lerpVectors(depart, cible, k);
+        const dir = _v.subVectors(cible, depart).normalize(); m.quaternion.setFromUnitVectors(HAUT, dir); m.scale.set(0.8, 1.4 + k, 0.8);
+        for (let q = 0; q < 3; q++) J.particules.lum.emettre({ x: m.position.x + alea(-0.2, 0.2), y: m.position.y + alea(-0.2, 0.2), z: m.position.z + alea(-0.2, 0.2), vx: -dir.x * 3 + alea(-1, 1), vy: -dir.y * 3, vz: -dir.z * 3 + alea(-1, 1), vie: alea(0.2, 0.4), taille: alea(0.12, 0.22), tailleFin: 0.02, frottement: 2, chaud: alea(0.7, 1), intensite: 9 });
+        if (k >= 1 && !impact) {
+          impact = true; m.visible = false;
+          const p = cible.clone().setY(0.02);
+          J.combat.frapperZone(_v.copy(p).setY(0.8), 2.5 * (j.stats.zone || 1) * ctx.zone, { degats: 26, felures: 2, recul: 6, poids: 0.8, ctx, cle: 'pluie', lourd: true, projeter: 5, discret: true });
+          J.marques.fissure(p, 2.6, 1, 5);
+          J.particules.etincelles(_v.copy(p).setY(0.2), _w.set(0, 1, 0), 70, 12, 1, 1.2);
+          J.particules.poussiere(p, 14, 1, 4);
+          J.eclats.souffle(p, 4, 7);
+          J.distorsions.onde(_v.copy(p).setY(0.8), 4.5, 1.3, 0.45, 0.14);
+          J.lumieres.flash(_v.copy(p).setY(1.2), new THREE.Color(1, 0.5, 0.15), 70, 0.3, 12);
+          J.juice.secouer(0.22); J.juice.vibrer(0.6, 0.9, 140);
+        }
+      });
+    }
   }
 
   // ----------------------------------------------------------------- Couronne de braise (cercle)
@@ -203,7 +299,7 @@ export class Sorts {
           J.eclats.souffle(p, 5, 9);
           J.distorsions.onde(_v.copy(p).setY(0.8), 6, 1.6, 0.55, 0.14);
           J.lumieres.flash(_v.copy(p).setY(1.2), new THREE.Color(1, 0.5, 0.15), 120, 0.4, 14);
-          J.juice.secouer(0.4); J.juice.frameImpact(0.35, 1); J.juice.vibrer(0.7, 1, 220);
+          J.juice.secouer(0.35); J.juice.vibrer(0.7, 1, 220);
           if (J.arene && J.arene.eau(p.x, p.z) > 0.2) J.particules.vapeur(p, 30, 1.4, 3, 1);
         }
       });
@@ -251,7 +347,7 @@ export class Sorts {
       for (const e of J.ennemis) { if (!e.vivant || deja.has(e) || e.etat === 'apparition') continue; const d = e.pos.distanceTo(courant.pos); if (d < md) { md = d; meilleur = e; } }
       courant = meilleur;
     }
-    const pts = [this._devant(j, 6).setY(18)];
+    const pts = [j.pointe ? j.pointe.clone() : this._devant(j, 1).setY(1.5)];
     for (const e of chaine) pts.push(e.pos.clone().setY(e.y + 1.3));
     if (!chaine.length) pts.push(this._devant(j, 6).setY(0.05));
     J.juice.eclair(0.55); J.juice.aberration(1.2); J.juice.secouer(0.25);
@@ -372,6 +468,7 @@ export class Sorts {
   }
 
   maj(dt) {
+    this._majBoules(dt);
     for (let i = this.effets.length - 1; i >= 0; i--) {
       const e = this.effets[i]; e.t += dt;
       e.maj(e.t, dt);
@@ -407,6 +504,7 @@ export class Sorts {
     this.projectiles.length = 0;
     for (const m of this.croissants) m.visible = false;
     for (const m of this.meteores) m.visible = false;
+    for (const b of this.boules) { b.actif = false; b.m.visible = false; }
     this.cloche.visible = false; for (const r of this.eclairs) r.cacher(); this.glyphe.cacher();
   }
 }

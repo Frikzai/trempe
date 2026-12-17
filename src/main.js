@@ -25,8 +25,9 @@ import { Personnage } from './rpg/perso.js';
 import { Butin, NOMS_MONNAIE, COULEURS_RARETE } from './jeu/butin.js';
 import { tirerButin, genererObjet } from './rpg/objets.js';
 import { Sorts } from './magie/sorts.js';
+import { poserSiLibre } from './magie/livre.js';
 import { LumieresRosace } from './monde/rosace-arene.js';
-import { SIGNES, ORDRE_SIGNES, pointsCanoniques } from './magie/signes.js';
+import { SORTS, ORDRE_SORTS } from './magie/livre.js';
 import { tirerEclatVitrail, tirerSaint, modsRosace, regleRosace, colonnesRosace, petalesOuverts, COULEURS as COULEURS_VITRAIL } from './rpg/rosace.js';
 
 const PAS = 1 / 60;
@@ -155,7 +156,7 @@ async function prechauffer() {
   J.marques.fissure(point(5, 1), 2, 1, 1); J.distorsions.onde(p, 2, 1, 0.5); J.fantomes.capturer(jt.sq.racine);
   J.dangers.anneau(point(5, -1)); J.dangers.explosion(point(5, 1.5)); J.dangers.flaque(point(5, -1.5));
   J.butin.lacher(p, [{ rarete: 'rare', nom: '…' }, { rarete: 'unique', nom: '…' }, { monnaie: 'braise', n: 1 }]);
-  const S = J.sorts, vitrine = [...S.meteores, S.croissants[0], S.cloche];
+  const S = J.sorts, vitrine = [...S.meteores.slice(0, 3), S.boules[0].m, S.croissants[0], S.cloche];
   vitrine.forEach((m, i) => { m.visible = true; m.position.copy(point(6.5, (i - 2) * 0.9)).setY(1.2); });
   S.croissants[1].material = S.croissants[0].material.userData.vapeur || S.croissants[1].material; S.croissants[1].visible = true; S.croissants[1].position.copy(point(6.5, 2.7)).setY(1.2);
   S.glyphe.dessiner([point(5.5, -0.5).setY(1.4), point(5.5, 0.5).setY(1.6), point(5.5, 0.2).setY(1)], cam, new THREE.Color(1, 0.5, 0.2), 7);
@@ -204,7 +205,6 @@ function avancer(dtR) {
   tReel += dtR;
   const E = jeu.entrees;
   E.lire(tReel);
-  if (jeu.joueur && jeu.joueur.grimoire) { const g = jeu.joueur.grimoire; if (g.actif && jeu.etat === 'jeu') g.lireEntrees(E, dtR); else if (g.actif) g.annuler(); g.maj(dtR); }
   const enJeu = jeu.etat === 'jeu' || jeu.etat === 'titre' || jeu.etat === 'chute';
   if (jeu.etat === 'jeu' && jeu.perso) jeu.perso.d.tempsJeu += dtR;
   const dtJ = jeu.juice.maj(dtR);
@@ -251,16 +251,9 @@ jeu.avancer = (secondes, pas_ = 1 / 30, rendre = false) => {
   if (rendre) jeu.rendu.rendre(pas_, jeu.juice);
 };
 
-/** Test : trace un signe canonique (taille en px) comme si le joueur l'avait dessiné, puis le lit pour de vrai. */
-jeu.tracer = (id, taille = 260, bruit = 0) => {
-  const j = jeu.joueur; if (!j) return 'pas de joueur';
-  const g = j.grimoire;
-  if (!g.actif && !g.debuter()) return 'refusé';
-  g.points = pointsCanoniques(id, 64).map((p) => ({ x: p.x * taille + (Math.random() - 0.5) * bruit, y: p.y * taille + (Math.random() - 0.5) * bruit }));
-  g._cadrer();
-  g.terminer();
-  return g.fin && g.fin.ok ? 'ok' : 'raté';
-};
+/** Test : lance un sort comme si le joueur avait appuyé sur son bouton (renvoie vrai s'il part). */
+jeu.lancerSort = (id) => { const j = jeu.joueur; if (!j) return false; j.grimoire.appris.add(id); j.etat = 'libre'; return j.grimoire.lancerSort(id); };
+jeu.tracer = (idSigne) => jeu.lancerSort({ cercle: 'couronne', triangle: 'meteores', v: 'larmes', eclair: 'foudre', chute: 'glas', trait: 'vapeur', spirale: 'maelstrom' }[idSigne] || idSigne) ? 'ok' : 'raté';
 
 demarrer().catch((e) => { console.error(e); progression(1, 'Erreur : ' + e.message); });
 
@@ -279,8 +272,9 @@ function brancherRPG(J) {
     // apparence : l'équipement se voit sur l'armure
     const eq = P.d.equipement;
     j.equiperArmes([eq.arme || { ame: 'braise' }]);
-    // magie : signes appris ; Rosace : colonnes de lumière dans l'arène
-    j.grimoire.appris = new Set(P.d.signes || []);
+    // magie : sorts appris et barre d'actions ; Rosace : colonnes de lumière dans l'arène
+    j.grimoire.configurer(P.d.signes);
+    J.entrees.barre = { ...P.d.barreActions };
     J.rosace && J.rosace.configurer(colonnesRosace(P.d.rosace, P.d.niveau));
     J.hud.construireBarre(j, J.entrees);
     const heaume = (eq.heaume && eq.heaume.visuel && eq.heaume.visuel.heaume) || 'heaume_forgeron';
@@ -317,9 +311,9 @@ function brancherRPG(J) {
     // reliques de saints (oculus)
     if ((e.boss && Math.random() < 0.35) || ((e.elite || e.amalgame) && Math.random() < 0.012)) drops.push(tirerSaint());
     // pages de psautier : un signe pas encore appris
-    const manquants = ORDRE_SIGNES.filter((id) => !(P.d.signes || []).includes(id) && !J.butin.liste.some((b) => b.data && b.data.type === 'page' && b.data.signe === id));
+    const manquants = ORDRE_SORTS.filter((id) => !(P.d.signes || []).includes(id) && !J.butin.liste.some((b) => b.data && b.data.type === 'page' && b.data.signe === id));
     const chancePage = e.boss ? 0.7 : e.elite || e.amalgame ? 0.1 : 0.006;
-    if (manquants.length && Math.random() < chancePage) { const id = manquants[Math.floor(Math.random() * manquants.length)]; drops.push({ type: 'page', signe: id, nom: `Page du psautier — ${SIGNES[id].nom}`, rarete: 'page' }); }
+    if (manquants.length && Math.random() < chancePage) { const id = manquants[Math.floor(Math.random() * manquants.length)]; drops.push({ type: 'page', signe: id, nom: `Page du psautier — ${SORTS[id].nom}`, rarete: 'page' }); }
     if (e.amalgame && j.regle('amalgameAffame')) drops.push(genererObjet({ ilvl: partie.ilvl || 1, rarete: 'rare' }));
     if (drops.length) J.butin.lacher(e.pos.clone().setY(1.1), drops);
   };
@@ -331,9 +325,11 @@ function brancherRPG(J) {
     if (d.type === 'saint') { P.d.saints.push(d); P.sauver(); J.hud.ramasse(`Relique : ${d.nom}`, '#ffe6a8'); J.hud.annonce(d.nom.toUpperCase(), 'eclat'); return true; }
     if (d.type === 'page') {
       if (!P.d.signes.includes(d.signe)) P.d.signes.push(d.signe);
-      P.sauver(); J.joueur && J.joueur.grimoire.appris.add(d.signe);
-      const s = SIGNES[d.signe];
-      J.hud.annonce(`SIGNE APPRIS : ${s.sort.toUpperCase()}`, 'eclat'); J.hud.sousAnnonce(`Maintiens R et trace « ${s.nom} » avec la lame — Psautier (G)`);
+      P.d.barreActions = poserSiLibre(P.d.barreActions, 'sort:' + d.signe);
+      P.sauver(); J.appliquerPerso();
+      const s = SORTS[d.signe];
+      const bouton = Object.keys(P.d.barreActions).find((k) => P.d.barreActions[k] === 'sort:' + d.signe);
+      J.hud.annonce(`SORT APPRIS : ${s.nom.toUpperCase()}`, 'eclat'); J.hud.sousAnnonce(bouton ? `Posé sur ${J.entrees.touche(bouton)} — change tes boutons dans le Psautier (G)` : 'Pose-le sur un bouton dans le Psautier (G)');
       J.juice.frameImpact(0.4, 1);
       J.nouveauSigne = d.signe;
       return true;

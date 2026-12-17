@@ -26,7 +26,8 @@ export class Juice {
     this.directionSecousse = [0, 0];
   }
 
-  arret(duree) { this.gel = Math.max(this.gel, duree); }
+  /** Arrêt sur image (hit-stop) : court, sinon il se lit comme un freeze. Plafonné à 55 ms. */
+  arret(duree) { this.gel = Math.max(this.gel, Math.min(0.055, duree)); }
   ralenti(echelle, duree) { this.ralentiEchelle = Math.min(this.ralentiEchelle === 1 ? 1 : this.ralentiEchelle, echelle); this.ralentiReste = Math.max(this.ralentiReste, duree); this.ralentiDuree = Math.max(this.ralentiDuree, duree); }
   secouer(t, dx = 0, dy = 0) { this.trauma = sat(this.trauma + t); if (dx || dy) { this.directionSecousse[0] = dx; this.directionSecousse[1] = dy; } }
   zoom(deg) { this.fov.impulsion(deg * 30); }
@@ -39,11 +40,11 @@ export class Juice {
 
   /** Coup porté : combine tout selon le poids (0..1+). */
   coup(poids, ecran) {
-    this.arret(0.035 + poids * 0.075);
+    this.arret(0.012 + poids * 0.028);
     this.secouer(0.12 + poids * 0.32);
     this.zoom(-1.2 - poids * 3.5);
-    this.aberration(0.25 + poids * 0.9);
-    if (poids > 0.6) this.flouRadial(0.25 + poids * 0.4, ecran);
+    this.aberration(0.08 + poids * 0.3);
+    if (poids > 0.6) this.flouRadial(0.1 + poids * 0.18, ecran);
     this.vibrer(0.3 + poids * 0.5, poids * 0.9, 60 + poids * 140);
   }
 

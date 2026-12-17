@@ -2,7 +2,7 @@
 
 *« Mets-leur une trempe. »*
 
-Un hack and slash à la troisième personne, photoréaliste, avec une couche RPG : armes vivantes qui changent de forme avec la chaleur, signes de magie tracés à la lame, et une rosace de vitrail qui colore la lumière des arènes.
+Un hack and slash à la troisième personne, photoréaliste, avec une couche RPG : armes vivantes qui changent de forme avec la chaleur, sorts de braise en un appui, et une rosace de vitrail qui colore la lumière des arènes.
 La cathédrale de Sainte-Ondine s'enfonce dans la mer sous une pluie sans fin. Les armures des chevaliers noyés se relèvent, vides, habitées par la Cendre.
 Tu portes la dernière **Lame-Braise**. **Ta lumière, c'est ta rage** : la lame éclaire le monde autant qu'elle est chaude.
 
@@ -34,10 +34,8 @@ Le jeu est muet : tout le ressenti passe par l'image (et les vibrations si tu jo
 |---|---|---|
 | Se déplacer | Z Q S D (ou W A S D) | stick gauche |
 | Caméra | souris | stick droit |
-| Taille · Marteau (maintenir = charger) | clic gauche · clic droit | X · Y |
-| Trempe | F | B |
-| Art de l'arme | E | RB |
-| Tracer un signe : maintenir, dessiner avec la souris, relâcher | R | LB + stick droit |
+| Barre d'actions : gestes et sorts, réglable dans le Psautier (G) | clic gauche · clic droit · A · E · R · F · 1 · 2 · 3 · 4 | X · Y · LB · RB · RT · B · LT · croix |
+| Par défaut | taille · marteau · boule de feu · art de l'arme · foudre · trempe · couronne de braise · pluie de fonte | |
 | Esquive (au dernier moment = **contre-coup**) | Espace ou Maj | A / ✕ |
 | Verrouiller une cible | C ou clic molette | R3 |
 | Personnage (inventaire) · La Rosace · Le Psautier | I · P · G | Select |
@@ -55,10 +53,10 @@ Le jeu est muet : tout le ressenti passe par l'image (et les vibrations si tu jo
 
 ## Progression (RPG)
 
-- **Personnage persistant** : niveau, équipement, Rosace et signes sont sauvegardés dans le navigateur. Mourir coûte l'expédition et un peu d'expérience, pas ton butin. Une ancienne sauvegarde (gemmes et arbre) est convertie : niveau et objets gardés, gemmes et arbre remboursés en éclats de vitrail.
+- **Personnage persistant** : niveau, équipement, Rosace, sorts et barre d'actions sont sauvegardés dans le navigateur. Mourir coûte l'expédition et un peu d'expérience, pas ton butin. Une ancienne sauvegarde (gemmes et arbre) est convertie : niveau et objets gardés, gemmes et arbre remboursés en éclats de vitrail.
 - **Butin** : objets normaux, magiques, rares et uniques, avec affixes aléatoires. Ils se ramassent en marchant dessus. L'arme et le heaume changent l'apparence de ton armure.
 - **Armes vivantes** : tu joues l'arme que tu équipes (change-la dans l'inventaire, I). À 60 de chaleur l'arme entre en **fusion** : elle change de forme, de coups et d'effet. La Lance-Marée fait l'inverse, elle frappe fort à froid. E lance l'art propre à l'arme.
-- **Signes de braise** (R, Psautier en G) : maintiens R, le temps ralentit, dessine le signe avec la souris, relâche. Les signes s'apprennent avec les pages de psautier trouvées en butin.
+- **Sorts de braise** : un appui suffit (boule de feu, foudre, couronne de braise, pluie de fonte au départ) ; d'autres sorts s'apprennent avec les pages de psautier trouvées en butin. Dans le **Psautier (G)**, pose n'importe quel geste ou sort sur n'importe quel bouton, clics de souris compris.
 - **La Rosace** (P) : sertis les éclats de vitrail trouvés en butin. Chaque pétale devient une colonne de lumière colorée dans l'arène : tiens-toi dans son halo pour en recevoir le pouvoir. La relique d'un saint, au centre, change une règle du jeu.
 - **Monnaies** : dans l'inventaire, clique une monnaie puis un objet pour l'améliorer. Maj + clic fond un objet en scories.
 - **Points de passage** : chaque gardien vaincu ouvre la strate suivante comme point de départ.

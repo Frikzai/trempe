@@ -52,7 +52,7 @@ export const COULEURS = {
   },
   blanc: {
     id: 'blanc', nom: 'Lune', genitif: 'de la Lune', hex: '#dfe9ff',
-    pouvoir: 'Dans son halo, les signes coûtent 6 % de chaleur en moins et tu gagnes +2 % de chance de critique par point de force.',
+    pouvoir: 'Dans son halo, les sorts coûtent 6 % de chaleur en moins et tu gagnes +2 % de chance de critique par point de force.',
     ennemis: 'Les ennemis pris dans le halo subissent davantage de coups critiques.',
     parForce: { coutSignesPct: -6, critChance: 2 },
     passif: { stat: 'critChance', valeur: 0.5 },
